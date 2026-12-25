@@ -63,18 +63,27 @@ jobs:
           schemas=(-strict -summary -kubernetes-version "$KUBERNETES_SCHEMA_VERSION"
             -schema-location default
             -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
-          flux build kustomization flux-system --path clusters/site-m117/prx-01 \
-            --kustomization-file clusters/site-m117/prx-01/flux-system/gotk-sync.yaml --dry-run \
-            | kubeconform "${schemas[@]}" -skip CustomResourceDefinition
-          flux build kustomization storage --path infrastructure/storage/overlays/site-m117/prx-01 \
-            --kustomization-file clusters/site-m117/prx-01/storage.yaml --dry-run \
-            | kubeconform "${schemas[@]}"
-          flux build kustomization cloudnative-pg --path infrastructure/cloudnative-pg/overlays/site-m117/prx-01 \
-            --kustomization-file clusters/site-m117/prx-01/cloudnative-pg.yaml --dry-run \
-            | kubeconform "${schemas[@]}"
-          flux build kustomization postgres --path infrastructure/postgres/overlays/site-m117/prx-01 \
-            --kustomization-file clusters/site-m117/prx-01/postgres.yaml --dry-run \
-            | kubeconform "${schemas[@]}" -skip Secret
-          flux build kustomization forgejo --path infrastructure/forgejo/overlays/site-m117/prx-01 \
-            --kustomization-file clusters/site-m117/prx-01/forgejo.yaml --dry-run \
-            | kubeconform "${schemas[@]}"
+          # The schemas are downloaded on every run, and the server now and then
+          # refuses them: a build is tried three times, with a pause, before it
+          # counts as failed.
+          validate() {
+            local attempt
+            for attempt in 1 2 3; do
+              if flux build kustomization "$1" --path "$2" --kustomization-file "$3" --dry-run \
+                | kubeconform "${schemas[@]}" "${@:4}"; then
+                return 0
+              fi
+              [ "$attempt" -lt 3 ] && sleep 15
+            done
+            return 1
+          }
+          validate flux-system clusters/site-m117/prx-01 \
+            clusters/site-m117/prx-01/flux-system/gotk-sync.yaml -skip CustomResourceDefinition
+          validate storage infrastructure/storage/overlays/site-m117/prx-01 \
+            clusters/site-m117/prx-01/storage.yaml
+          validate cloudnative-pg infrastructure/cloudnative-pg/overlays/site-m117/prx-01 \
+            clusters/site-m117/prx-01/cloudnative-pg.yaml
+          validate postgres infrastructure/postgres/overlays/site-m117/prx-01 \
+            clusters/site-m117/prx-01/postgres.yaml -skip Secret
+          validate forgejo infrastructure/forgejo/overlays/site-m117/prx-01 \
+            clusters/site-m117/prx-01/forgejo.yaml
