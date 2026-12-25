@@ -1,0 +1,35 @@
+---
+# Anonymous read-only access to the public repository: no secretRef and
+# therefore no GitHub credential in the cluster.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+  labels:
+    kustomize.toolkit.fluxcd.io/name: flux-system
+    kustomize.toolkit.fluxcd.io/namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  url: https://github.com/StanislavBolshakov/delHome.git
+---
+# Applying this file is the whole bootstrap of a cluster: the repository, and
+# the Kustomization that pulls the directory of the cluster, this object
+# included. Repeating the apply changes nothing.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m0s
+  wait: true

@@ -1,0 +1,20 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: storage
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./infrastructure/storage/overlays/site-m117/prx-01
+  # Storage is adopted, never replaced: a manifest removed from Git does not
+  # delete its resource, and nothing is forced through a conflict.
+  prune: false
+  # Managed resources survive the deletion of this object, whatever prune says.
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m0s
+  wait: true

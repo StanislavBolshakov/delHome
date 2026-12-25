@@ -1,0 +1,55 @@
+# This repository is public. Anything matched below must never be committed,
+# not even by accident: ignore rules are the first barrier, Gitleaks in CI is
+# the second.
+
+# --- Keys and credentials ----------------------------------------------------
+*.age
+*.agekey
+keys.txt
+*.key
+*.key.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+
+# kubeconfig files
+kubeconfig*
+*.kubeconfig
+
+# --- OpenTofu / Terraform ----------------------------------------------------
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform/
+
+# --- Decrypted secrets and local environment ---------------------------------
+.env
+.env.*
+!.env.example
+*.dec.yaml
+*.dec.yml
+
+# --- Editor and operating system noise ---------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Local scratch -----------------------------------------------------------
+*.log
+*.orig
+*.rej
+__pycache__/
+*.pyc

@@ -1,0 +1,16 @@
+# Configuration of the k3s server of a cluster, installed as
+# /etc/rancher/k3s/config.yaml before the service starts for the first time.
+# Only what differs from the defaults of k3s is listed. What identifies the
+# machine is not in Git: node-name, node-ip and tls-san are set on the node in
+# /etc/rancher/k3s/config.yaml.d/, see docs/bootstrap.md.
+cluster-init: true
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+# The storage of a cluster comes from infrastructure/storage, with its own
+# classes, so the bundled provisioner stays off.
+disable:
+  - local-storage
+  - traefik
+  - servicelb
+etcd-snapshot-schedule-cron: "0 */6 * * *"
+etcd-snapshot-retention: 8

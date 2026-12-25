@@ -1,0 +1,69 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Renovate: dependency updates"
+  },
+  "separateMinorPatch": true,
+  "automerge": false,
+  "platformAutomerge": false,
+  "kubernetes": {
+    "managerFilePatterns": ["infrastructure/**/*.{yaml,yml}"]
+  },
+  "packageRules": [
+    {
+      "description": "Flux controllers move as one release and need approval in the dependency dashboard; never automated.",
+      "matchDatasources": ["flux"],
+      "groupName": "Flux release",
+      "dependencyDashboardApproval": true,
+      "addLabels": ["flux"]
+    },
+    {
+      "description": "Storage provisioner: an update needs approval in the dependency dashboard and a storage test run. Its helper image is pinned by the same upstream release and moves with it, so it is not updated on its own.",
+      "matchDepNames": ["rancher/local-path-provisioner"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["storage"]
+    },
+    {
+      "description": "The helper image is taken from the upstream manifest of the provisioner release in use.",
+      "matchDepNames": ["rancher/mirrored-library-busybox"],
+      "enabled": false
+    },
+    {
+      "description": "The kubernetes manager also reads the API group and kind of a manifest as if they were an image. They are not.",
+      "matchManagers": ["kubernetes"],
+      "matchCurrentVersion": "/^[a-z0-9.-]+\\/v[0-9]+(alpha[0-9]+|beta[0-9]+)?$/",
+      "enabled": false
+    },
+    {
+      "description": "Major upgrades are never merged automatically.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "addLabels": ["patch"]
+    },
+    {
+      "matchUpdateTypes": ["minor"],
+      "addLabels": ["minor"]
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Gitleaks release used by the secret scanning workflow",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/secrets\\.ya?ml$/"],
+      "matchStrings": ["datasource=github-releases depName=gitleaks/gitleaks\\s.*?GITLEAKS_VERSION: (?<currentValue>[0-9.]+)\\s"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "gitleaks/gitleaks",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "semver"
+    }
+  ]
+}
