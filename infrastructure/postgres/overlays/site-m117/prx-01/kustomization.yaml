@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Cluster prx-01 at site-m117: the instance lives on the NVMe disk, and the CA
+# that signs the certificate of its server is its own.
+resources:
+  - ../../../base
+  - pg-01-server-ca.sops.yaml
+patches:
+  - path: storage-class.yaml

@@ -1,0 +1,32 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgres
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+  # The CA that signs the certificate of the server is stored encrypted with
+  # SOPS. Flux decrypts it with the age identity in this Secret, which is
+  # created by hand once per cluster and listed by no Kustomization, so nothing
+  # prunes it.
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./infrastructure/postgres/overlays/site-m117/prx-01
+  # Pruning on: the Cluster itself is annotated against it, because a manifest
+  # removed from Git must never make the operator delete the volume with the
+  # data.
+  prune: true
+  # Managed resources survive the deletion of this object.
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The first start pulls the image and initializes the instance.
+  timeout: 15m0s
+  wait: true

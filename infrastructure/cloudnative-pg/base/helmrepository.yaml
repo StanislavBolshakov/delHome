@@ -1,0 +1,10 @@
+# Official Helm chart of the operator, published as an OCI artifact.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: cloudnative-pg
+  namespace: flux-system
+spec:
+  interval: 1h0m
+  type: oci
+  url: oci://ghcr.io/cloudnative-pg/charts

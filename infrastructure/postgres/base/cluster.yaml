@@ -1,0 +1,53 @@
+# The PostgreSQL instance of the cluster. Its data and WAL share one volume:
+# local-path-provisioner enforces no quota on it and cannot resize it.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-01
+  namespace: postgres
+  annotations:
+    # Outlives its manifest: deleting the Cluster makes the operator delete the
+    # volume with the data.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 1
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6
+  # The operator works through its own superuser connection. Nobody else gets
+  # one.
+  enableSuperuserAccess: false
+  # The CA that signs the certificate of the server. Our own, valid for years:
+  # the one the operator would create instead is renewed every few months, and
+  # every client that verifies the server would have to follow.
+  certificates:
+    serverCASecret: pg-01-server-ca
+  storage:
+    size: 64Gi
+    resizeInUseVolumes: false
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+  bootstrap:
+    initdb:
+      dataChecksums: true
+      encoding: UTF8
+      localeCollate: C.UTF-8
+      localeCType: C.UTF-8
+  postgresql:
+    parameters:
+      shared_buffers: 512MB
+      effective_cache_size: 2GB
+      max_connections: "100"
+      work_mem: 4MB
+      wal_compression: lz4
+      io_method: worker
+      # A setting of the extension is what enables it: the operator then
+      # preloads its library and creates it in every database.
+      pg_stat_statements.max: "10000"
+  replicationSlots:
+    highAvailability:
+      enabled: false

@@ -1,0 +1,9 @@
+# Cluster prx-01 at site-m117: the instance lives on the NVMe disk.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-01
+  namespace: postgres
+spec:
+  storage:
+    storageClass: nvme

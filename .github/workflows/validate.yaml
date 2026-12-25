@@ -41,7 +41,9 @@ jobs:
       # Builds what Flux would apply, without a cluster, and validates it:
       # built-in kinds against the Kubernetes schemas, custom resources
       # against a catalog of CRDs. One build per Flux Kustomization that has
-      # manifests of its own.
+      # manifests of its own. A Secret that is still encrypted carries the
+      # metadata of SOPS and can be validated only with the key, which this job
+      # does not have: its kind is skipped in the build that holds one.
       - name: Validate manifests
         run: |
           set -euo pipefail
@@ -54,3 +56,9 @@ jobs:
           flux build kustomization storage --path infrastructure/storage/overlays/site-m117/prx-01 \
             --kustomization-file clusters/site-m117/prx-01/storage.yaml --dry-run \
             | kubeconform "${schemas[@]}"
+          flux build kustomization cloudnative-pg --path infrastructure/cloudnative-pg/overlays/site-m117/prx-01 \
+            --kustomization-file clusters/site-m117/prx-01/cloudnative-pg.yaml --dry-run \
+            | kubeconform "${schemas[@]}"
+          flux build kustomization postgres --path infrastructure/postgres/overlays/site-m117/prx-01 \
+            --kustomization-file clusters/site-m117/prx-01/postgres.yaml --dry-run \
+            | kubeconform "${schemas[@]}" -skip Secret
