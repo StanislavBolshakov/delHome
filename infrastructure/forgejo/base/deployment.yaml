@@ -27,7 +27,6 @@ spec:
         # Forgejo runs its migrations against the database at the first start:
         # the database, its owner and the password have to be in place first.
         - name: wait-for-database
-          image: ghcr.io/cloudnative-pg/postgresql:18.6
           command:
             - sh
             - -ec
@@ -48,7 +47,6 @@ spec:
               readOnly: true
       containers:
         - name: forgejo
-          image: codeberg.org/forgejo/forgejo:17.0.5-rootless
           ports:
             - name: http
               containerPort: 3000

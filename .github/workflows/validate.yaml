@@ -38,6 +38,19 @@ jobs:
           tar -xzf kubeconform.tgz -C bin kubeconform
           echo "$PWD/bin" >> "$GITHUB_PATH"
 
+      # The version of Flux is written by its bootstrap into gotk-components.yaml
+      # and listed in the catalog; this job installs the same one. Checked here,
+      # so that the three cannot drift apart unnoticed.
+      - name: Check the catalog
+        run: |
+          set -euo pipefail
+          listed=$(sed -n 's/^  flux\.version: //p' infrastructure/catalog/catalog.yaml)
+          written=$(sed -n 's/^# Flux Version: v//p' clusters/site-m117/prx-01/flux-system/gotk-components.yaml)
+          if [ "$listed" != "$written" ] || [ "$listed" != "$FLUX_VERSION" ]; then
+            echo "the version of Flux differs: catalog $listed, gotk-components.yaml $written, this job $FLUX_VERSION" >&2
+            exit 1
+          fi
+
       # Builds what Flux would apply, without a cluster, and validates it:
       # built-in kinds against the Kubernetes schemas, custom resources
       # against a catalog of CRDs. One build per Flux Kustomization that has

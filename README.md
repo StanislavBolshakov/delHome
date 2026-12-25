@@ -34,6 +34,7 @@ flowchart LR
 clusters/<site>/<cluster>/                              everything that belongs to one cluster
 infrastructure/<component>/base/                        shared by all clusters
 infrastructure/<component>/overlays/<site>/<cluster>/   what differs on a cluster
+infrastructure/catalog/                                 what the clusters run, with its versions
 bootstrap/workstation/                                  pinned installer for the tools
 bootstrap/k3s/                                          configuration of a node
 docs/                                                   bootstrap, databases, disaster recovery, decisions

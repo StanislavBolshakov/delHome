@@ -8,9 +8,6 @@ spec:
   chart:
     spec:
       chart: cloudnative-pg
-      # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/charts/cloudnative-pg
-      # Chart 0.30.0 ships the operator 1.31.0, its appVersion.
-      version: 0.30.0
       sourceRef:
         kind: HelmRepository
         name: cloudnative-pg

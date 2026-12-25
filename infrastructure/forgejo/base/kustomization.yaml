@@ -6,10 +6,40 @@ kind: Kustomization
 # ConfigMap gets it only this way, and kustomize rewrites a reference to it
 # within one namespace only.
 namespace: git
+# The images are taken from the catalog of software, see ../catalog.
+components:
+  - ../../catalog
 resources:
   - namespace.yaml
   - deployment.yaml
   - service.yaml
+replacements:
+  - source:
+      kind: ConfigMap
+      name: catalog
+      fieldPath: data.forgejo\.image
+    targets:
+      - select:
+          kind: Deployment
+          name: forgejo
+        fieldPaths:
+          - spec.template.spec.containers.[name=forgejo].image
+        options:
+          create: true
+  # The same image as the instance of PostgreSQL: the client it carries waits
+  # for the database.
+  - source:
+      kind: ConfigMap
+      name: catalog
+      fieldPath: data.postgresql\.image
+    targets:
+      - select:
+          kind: Deployment
+          name: forgejo
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=wait-for-database].image
+        options:
+          create: true
 configMapGenerator:
   # The hash in the name restarts the pod whenever a setting changes: Forgejo
   # reads its environment at the start only.

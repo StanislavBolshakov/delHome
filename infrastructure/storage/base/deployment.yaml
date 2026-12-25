@@ -29,7 +29,6 @@ spec:
         kubernetes.io/os: linux
       containers:
       - name: local-path-provisioner
-        image: "rancher/local-path-provisioner:v0.0.38"
         imagePullPolicy: IfNotPresent
         command:
         - local-path-provisioner

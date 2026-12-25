@@ -13,8 +13,8 @@
   },
   "packageRules": [
     {
-      "description": "Flux controllers move as one release and need approval in the dependency dashboard; never automated.",
-      "matchDatasources": ["flux"],
+      "description": "Flux controllers move as one release and need approval in the dependency dashboard; never automated. Its version stands in two files, gotk-components.yaml and the catalog, and both change together.",
+      "matchDepNames": ["fluxcd/flux2"],
       "groupName": "Flux release",
       "dependencyDashboardApproval": true,
       "addLabels": ["flux"]
@@ -55,6 +55,15 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "The catalog of the software: a version or an image reference under a comment that names its source",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure\\/catalog\\/catalog\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[\\w.-]+: [\\w.-]+(?:/[\\w.-]+)*:(?<currentValue>[^\\s]+)\\n",
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[\\w.-]+: (?<currentValue>[^\\s:]+)\\n"
+      ]
+    },
     {
       "description": "Gitleaks release used by the secret scanning workflow",
       "customType": "regex",

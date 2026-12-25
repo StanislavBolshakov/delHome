@@ -1,6 +1,32 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# The version of the chart is taken from the catalog of software, see
+# ../catalog. Its ConfigMap goes next to the release: the HelmRepository lives
+# in the namespace of Flux.
+components:
+  - ../../catalog
 resources:
   - namespace.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+patches:
+  - target:
+      kind: ConfigMap
+      name: catalog
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: cnpg-system
+replacements:
+  - source:
+      kind: ConfigMap
+      name: catalog
+      fieldPath: data.cloudnative-pg\.version
+    targets:
+      - select:
+          kind: HelmRelease
+          name: cloudnative-pg
+        fieldPaths:
+          - spec.chart.spec.version
+        options:
+          create: true

@@ -11,8 +11,6 @@ metadata:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   instances: 1
-  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6
   # The operator works through its own superuser connection. Nobody else gets
   # one.
   enableSuperuserAccess: false

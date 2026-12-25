@@ -1,0 +1,40 @@
+# What the clusters run: one entry per piece of software, with where it comes
+# from and the version that is pinned. The components take the versions from
+# this file through the component next to it, so each one is written once, and
+# Renovate updates the lines that carry its comment.
+# Not here: the helper image of the storage provisioner, which lives inside
+# the text of its configuration.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog
+data:
+  flux.description: GitOps tool that keeps the cluster equal to the repository
+  flux.upstream: https://fluxcd.io
+  # Listed for completeness: the bootstrap of Flux writes the version into
+  # gotk-components.yaml, and the workflow of CI checks that the two agree.
+  # renovate: datasource=github-releases depName=fluxcd/flux2 extractVersion=^v(?<version>.+)$
+  flux.version: 2.10.2
+
+  forgejo.description: Git service, with repositories, reviews and releases
+  forgejo.upstream: https://codeberg.org/forgejo/forgejo
+  # renovate: datasource=docker depName=codeberg.org/forgejo/forgejo
+  forgejo.image: codeberg.org/forgejo/forgejo:17.0.5-rootless
+
+  postgresql.description: The database server, run by CloudNativePG
+  postgresql.upstream: https://www.postgresql.org
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+  postgresql.image: ghcr.io/cloudnative-pg/postgresql:18.6
+
+  cloudnative-pg.description: The operator that runs PostgreSQL
+  cloudnative-pg.upstream: https://cloudnative-pg.io
+  # The version is the one of its chart; the chart ships the operator itself.
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/charts/cloudnative-pg
+  cloudnative-pg.version: 0.30.0
+
+  # Named after the component, not after the software: a key that begins with
+  # `local-` reads as a host name to the scanner of secrets.
+  storage-provisioner.description: Creates and deletes volumes on the node
+  storage-provisioner.upstream: https://github.com/rancher/local-path-provisioner
+  # renovate: datasource=docker depName=rancher/local-path-provisioner
+  storage-provisioner.image: rancher/local-path-provisioner:v0.0.39
