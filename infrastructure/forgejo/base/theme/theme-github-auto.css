@@ -1,0 +1,3 @@
+@import "./theme-github-dark.css?v=0e9a52d12f" (prefers-color-scheme: dark);
+@import "./theme-github-light.css?v=8c262fc575" (prefers-color-scheme: light);
+gitea-theme-meta-info{--theme-color-scheme:auto;--theme-display-name:GitHub Default Auto}

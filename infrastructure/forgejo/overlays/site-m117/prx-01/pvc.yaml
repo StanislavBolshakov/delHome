@@ -1,0 +1,17 @@
+# Everything Forgejo keeps, on the HDD of the cluster. local-path-provisioner
+# enforces no quota on the volume and cannot resize it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: forgejo
+  namespace: git
+  annotations:
+    # Outlives its manifest: the volume holds the repositories.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: hdd
+  resources:
+    requests:
+      storage: 100Gi

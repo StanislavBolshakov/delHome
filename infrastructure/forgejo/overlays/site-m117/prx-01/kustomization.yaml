@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Cluster prx-01 at site-m117.
+resources:
+  - ../../../base
+  - database.yaml
+  - pvc.yaml
+  - pg-ca.yaml
+# The secrets of Forgejo come from one file that holds each value once, and
+# Flux decrypts it. The hash in the name of the first Secret restarts the pod
+# whenever a value changes. The second one is what the operator of PostgreSQL
+# reads: it takes the password of the database from the first, and keeps its
+# name because the role refers to it.
+secretGenerator:
+  - name: forgejo
+    namespace: git
+    envs:
+      - forgejo.sops.env
+  - name: forgejo-db
+    namespace: postgres
+    type: kubernetes.io/basic-auth
+    options:
+      disableNameSuffixHash: true
+      # Tells the operator of PostgreSQL to set the password of the role
+      # whenever this Secret changes.
+      labels:
+        cnpg.io/reload: "true"
+    literals:
+      - username=forgejo
+replacements:
+  - source:
+      kind: Secret
+      name: forgejo
+      fieldPath: data.FORGEJO__database__PASSWD
+    targets:
+      - select:
+          kind: Secret
+          name: forgejo-db
+        fieldPaths:
+          - data.password
+        options:
+          create: true

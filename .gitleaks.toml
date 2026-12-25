@@ -43,6 +43,12 @@ regexes = [
   '''^255\.255\.255\.255$''',
 ]
 
+# The stylesheets of the GitHub theme are taken unchanged from one release,
+# pinned by SHA-256 in their README. Coordinates in the SVG paths they carry
+# look like addresses to the expression above.
+[[rules.allowlists]]
+paths = ['''^infrastructure/forgejo/base/theme/[^/]+\.css$''']
+
 # Documentation addresses are allowed here; unique-local and link-local ones
 # are reported by private-ipv6-address. A public address is global unicast,
 # 2000::/3, so its first group has four hexadecimal digits and starts with 2

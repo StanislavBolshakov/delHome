@@ -36,7 +36,7 @@ infrastructure/<component>/base/                        shared by all clusters
 infrastructure/<component>/overlays/<site>/<cluster>/   what differs on a cluster
 bootstrap/workstation/                                  pinned installer for the tools
 bootstrap/k3s/                                          configuration of a node
-docs/                                                   bootstrap, disaster recovery, decisions
+docs/                                                   bootstrap, databases, disaster recovery, decisions
 ```
 
 ## Workstation

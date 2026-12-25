@@ -1,0 +1,32 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo
+  namespace: flux-system
+spec:
+  # The database and the role that Forgejo starts against are declared here as
+  # well, on the instance of PostgreSQL.
+  dependsOn:
+    - name: postgres
+  # The secrets are stored encrypted with SOPS. Flux decrypts them with the age
+  # identity in this Secret, which is created by hand once per cluster and
+  # listed by no Kustomization, so nothing prunes it.
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./infrastructure/forgejo/overlays/site-m117/prx-01
+  # Pruning removes a Secret or a ConfigMap of the settings whenever its hash
+  # changes; the volume is annotated against it.
+  prune: true
+  # Managed resources survive the deletion of this object.
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The first start pulls the image and runs the migrations.
+  timeout: 10m0s
+  wait: true

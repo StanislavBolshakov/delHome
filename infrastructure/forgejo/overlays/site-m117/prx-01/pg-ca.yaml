@@ -1,0 +1,24 @@
+# The CA that signs the certificate of PostgreSQL: the certificate of the
+# Secret pg-01-server-ca, which the cluster pg-01 is told to sign with. A
+# public certificate, copied here because a Secret is not visible from
+# another namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-pg-ca
+  namespace: git
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIB6DCCAW6gAwIBAgIUNbsd2lJj+c+0X63Gkf4SLSoXO7kwCgYIKoZIzj0EAwMw
+    IzEOMAwGA1UEAwwFcGctMDExETAPBgNVBAsMCHBvc3RncmVzMB4XDTI2MTIyNTA1
+    MzcxMVoXDTM2MTIyMjA1MzcxMVowIzEOMAwGA1UEAwwFcGctMDExETAPBgNVBAsM
+    CHBvc3RncmVzMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEWgv1TD4gP9fw3f92hb4m
+    xplyBrnc9JKmDCORM1bXfWAc6e3ce39hWdbjHUR8Sugl0AIbi8+akjWnGaRZBCku
+    ydm1rjB5KhH04V9Hx40rVfLclCTvPm0qak4qV4Pwn8T8o2MwYTAdBgNVHQ4EFgQU
+    QdxBObCY25a35f2os+ASdF6TIoowHwYDVR0jBBgwFoAUQdxBObCY25a35f2os+AS
+    dF6TIoowDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0E
+    AwMDaAAwZQIweQknVKAkDdVtpFhLYia1e59W2x01AwQTc73a64knlrRCHyVjWgoq
+    RZ8oUyyqLy1PAjEAp+4ZZ6q/RWzT4WDU1TjdPjTVQN8RcQdpVh+GBAZUxtHCnNFd
+    qUSD59Ii7LTw4T25
+    -----END CERTIFICATE-----

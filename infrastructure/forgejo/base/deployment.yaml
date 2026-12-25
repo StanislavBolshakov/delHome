@@ -1,0 +1,102 @@
+# The rootless image of Forgejo. Everything it keeps lives under /var/lib/gitea
+# on the volume: repositories, LFS, packages, the configuration and its
+# secrets, the SSH host keys.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo
+  namespace: git
+spec:
+  replicas: 1
+  strategy:
+    # The volume can be mounted by one pod only.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: forgejo
+  template:
+    metadata:
+      labels:
+        app: forgejo
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      initContainers:
+        # Forgejo runs its migrations against the database at the first start:
+        # the database, its owner and the password have to be in place first.
+        - name: wait-for-database
+          image: ghcr.io/cloudnative-pg/postgresql:18.6
+          command:
+            - sh
+            - -ec
+            - |
+              until psql "host=pg-01-rw.postgres.svc.cluster.local port=5432 dbname=forgejo user=forgejo sslmode=verify-full sslrootcert=/etc/pg-ca/ca.crt" -c 'select 1' >/dev/null 2>&1; do
+                echo "waiting for the database"
+                sleep 3
+              done
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: forgejo
+                  key: FORGEJO__database__PASSWD
+          volumeMounts:
+            - name: pg-ca
+              mountPath: /etc/pg-ca
+              readOnly: true
+      containers:
+        - name: forgejo
+          image: codeberg.org/forgejo/forgejo:17.0.5-rootless
+          ports:
+            - name: http
+              containerPort: 3000
+            - name: ssh
+              containerPort: 2222
+          envFrom:
+            - configMapRef:
+                name: forgejo
+            - secretRef:
+                name: forgejo
+          startupProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/gitea
+            - name: pg-ca
+              mountPath: /etc/pg-ca
+              readOnly: true
+            # The GitHub theme, right where Forgejo serves themes from.
+            - name: theme
+              mountPath: /var/lib/gitea/custom/public/assets/css
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: forgejo
+        - name: pg-ca
+          configMap:
+            name: forgejo-pg-ca
+        - name: theme
+          configMap:
+            name: forgejo-theme

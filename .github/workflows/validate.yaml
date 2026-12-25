@@ -62,3 +62,6 @@ jobs:
           flux build kustomization postgres --path infrastructure/postgres/overlays/site-m117/prx-01 \
             --kustomization-file clusters/site-m117/prx-01/postgres.yaml --dry-run \
             | kubeconform "${schemas[@]}" -skip Secret
+          flux build kustomization forgejo --path infrastructure/forgejo/overlays/site-m117/prx-01 \
+            --kustomization-file clusters/site-m117/prx-01/forgejo.yaml --dry-run \
+            | kubeconform "${schemas[@]}"

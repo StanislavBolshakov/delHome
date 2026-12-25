@@ -1,0 +1,30 @@
+# The database of Forgejo and the role that owns it. The operator creates both
+# and applies this manifest whenever it changes.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: forgejo
+  namespace: postgres
+spec:
+  name: forgejo
+  owner: forgejo
+  cluster:
+    name: pg-01
+  # The database survives the removal of this resource.
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: forgejo
+  namespace: postgres
+spec:
+  name: forgejo
+  cluster:
+    name: pg-01
+  login: true
+  # The role survives the removal of this resource.
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: forgejo-db

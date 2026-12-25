@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The volume and the certificate authority of PostgreSQL differ per cluster:
+# every overlay brings its own, see overlays/.
+# The namespace here as well, although the manifests name it: a generated
+# ConfigMap gets it only this way, and kustomize rewrites a reference to it
+# within one namespace only.
+namespace: git
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  # The hash in the name restarts the pod whenever a setting changes: Forgejo
+  # reads its environment at the start only.
+  - name: forgejo
+    envs:
+      - forgejo.env
+  # The GitHub theme: the stylesheets of release 1.9.0 of
+  # forgejo-github-theme (https://github.com/whereareiam/forgejo-github-theme),
+  # made for Forgejo 17. Only the stylesheets are taken: the templates, the
+  # wording and the extras of the release are bound to one Forgejo version more
+  # tightly. The themes of Forgejo itself stay available. `github-auto` follows
+  # the preference of the operating system. SHA-256 of the files:
+  #   theme-github-auto.css       f49309a19ce70e9b64ed7157c265366993a7bf0f340505b805855df055d62f1d
+  #   theme-github-dark.css       0e9a52d12fbce310bebb00981d92b465c72869f744307ca6aa390b8448c10bb8
+  #   theme-github-light.css      8c262fc57521f95ecc074928914414a8a765044a155211d6cbee5bac961d4593
+  #   theme-github-soft-dark.css  baa483ce269ba1797c34af15846e583680133179c3afcd8a4ed78339f12e1fcf
+  - name: forgejo-theme
+    options:
+      disableNameSuffixHash: true
+    files:
+      - theme-github-auto.css=theme/theme-github-auto.css
+      - theme-github-dark.css=theme/theme-github-dark.css
+      - theme-github-light.css=theme/theme-github-light.css
+      - theme-github-soft-dark.css=theme/theme-github-soft-dark.css

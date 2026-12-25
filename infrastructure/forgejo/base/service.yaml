@@ -1,0 +1,28 @@
+# The web interface and the API. Cluster IP only: reached through a
+# port-forward, no public endpoint.
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo
+  namespace: git
+spec:
+  selector:
+    app: forgejo
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+# Git over SSH.
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo-ssh
+  namespace: git
+spec:
+  selector:
+    app: forgejo
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: ssh
