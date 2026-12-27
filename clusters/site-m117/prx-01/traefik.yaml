@@ -1,0 +1,20 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  # The addresses of its Services come from the pools of MetalLB, and those
+  # are objects of the CRDs that MetalLB installs.
+  dependsOn:
+    - name: metallb
+  interval: 10m0s
+  path: ./infrastructure/traefik/overlays/site-m117/prx-01
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m0s
+  wait: true

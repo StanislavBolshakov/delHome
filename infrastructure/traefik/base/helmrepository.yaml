@@ -1,0 +1,10 @@
+# The chart of the project, published as an artifact of a registry.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  interval: 1h0m
+  type: oci
+  url: oci://ghcr.io/traefik/helm

@@ -42,3 +42,9 @@ data:
   # The version is the one of its chart; the chart ships the controller and the speaker.
   # renovate: datasource=helm depName=metallb
   metallb.version: 0.16.2
+
+  traefik.description: The ingress controller, which leads a name to its Service
+  traefik.upstream: https://traefik.io
+  # The version is the one of its chart; the chart ships the controller and its CRDs.
+  # renovate: datasource=docker depName=ghcr.io/traefik/helm/traefik
+  traefik.version: 43.4.0

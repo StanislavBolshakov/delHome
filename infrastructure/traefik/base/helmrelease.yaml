@@ -1,0 +1,118 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: traefik
+spec:
+  interval: 1h0m
+  chart:
+    spec:
+      chart: traefik
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+    # The CRDs are in the directory `crds` of the chart: Helm installs them,
+    # and touches them again on an upgrade only when it is told to.
+    crds: CreateReplace
+  values:
+    # One entry point per publication, each behind a Service of its own and
+    # its own address: `private` inside, `public` outside. HOMIE writes its
+    # routes against these two names. Port 80 of both redirects to HTTPS.
+    # A header whose name is an alias of another, `X_Auth_User` for
+    # `X-Auth-User`, is dropped on every entry point: a backend that names
+    # its variables after headers would read it as the header Traefik manages.
+    ports:
+      traefik:
+        http:
+          aliasHeadersStrategy: delete
+      web:
+        expose:
+          internal: true
+          external: true
+        http:
+          aliasHeadersStrategy: delete
+          redirections:
+            entryPoint:
+              to: private
+              scheme: https
+              permanent: true
+      websecure:
+        enabled: false
+      private:
+        port: 8443
+        exposedPort: 443
+        expose:
+          internal: true
+        http:
+          aliasHeadersStrategy: delete
+          tls:
+            enabled: true
+      public:
+        port: 8444
+        exposedPort: 443
+        expose:
+          external: true
+        http:
+          aliasHeadersStrategy: delete
+          tls:
+            enabled: true
+      metrics:
+        enabled: false
+    metrics:
+      prometheus: null
+    # Every connection Traefik takes or makes is TLS 1.3 with a post-quantum
+    # key exchange alone: a client or a backend without it is refused. The
+    # first group is the one of Go, of rustls and of OpenSSL 3.5; the second
+    # is the one of the TLS of Apple and of Windows.
+    serversTransport:
+      minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768
+        - SecP256r1MLKEM768
+    tcpServersTransport:
+      tls:
+        minVersion: VersionTLS13
+        curvePreferences:
+          - X25519MLKEM768
+          - SecP256r1MLKEM768
+    # The options of TLS of every router that names no others.
+    tlsOptions:
+      default:
+        minVersion: VersionTLS13
+        curvePreferences:
+          - X25519MLKEM768
+          - SecP256r1MLKEM768
+    # The routes are objects of the CRDs of Traefik, written by HOMIE. The
+    # provider of the Ingress of Kubernetes has nothing to read. The names
+    # Traefik makes for a route carry its namespace, so that two routes with
+    # the same name in two namespaces stay apart.
+    providers:
+      kubernetesCRD:
+        safeNaming: true
+      kubernetesIngress:
+        enabled: false
+    ingressClass:
+      enabled: false
+    # The chart makes one Service for all its entry points, behind one
+    # address. Two are made instead, one per address: each takes its own from
+    # the pool of MetalLB that its annotation names.
+    service:
+      enabled: false
+      additionalServices:
+        internal:
+          spec:
+            type: LoadBalancer
+          annotations:
+            metallb.universe.tf/address-pool: internal
+        external:
+          spec:
+            type: LoadBalancer
+          annotations:
+            metallb.universe.tf/address-pool: external

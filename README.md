@@ -26,6 +26,7 @@ flowchart LR
 | Manifests | Kustomize; Helm charts through `HelmRelease` |
 | Secrets | SOPS + age, one key per cluster |
 | Service addresses | MetalLB, layer 2 |
+| Ingress | Traefik: one entry point inside, one outside |
 | Scanning | Gitleaks |
 | Dependency updates | Renovate |
 
