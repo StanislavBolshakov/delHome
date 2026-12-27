@@ -1,6 +1,6 @@
 # ADR 0004: A public GitOps repository with SOPS and age
 
-- **Status:** accepted
+- **Status:** accepted, amended by [ADR 0005](0005-private-addresses-and-host-names-in-the-repository.md) for the addresses of the private ranges and the host names
 - **Date:** 2026-12-24
 
 ## Context

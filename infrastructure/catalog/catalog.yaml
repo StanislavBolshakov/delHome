@@ -32,8 +32,6 @@ data:
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/charts/cloudnative-pg
   cloudnative-pg.version: 0.30.0
 
-  # Named after the component, not after the software: a key that begins with
-  # `local-` reads as a host name to the scanner of secrets.
   storage-provisioner.description: Creates and deletes volumes on the node
   storage-provisioner.upstream: https://github.com/rancher/local-path-provisioner
   # renovate: datasource=docker depName=rancher/local-path-provisioner

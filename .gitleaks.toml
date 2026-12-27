@@ -25,11 +25,13 @@ description = "Kubernetes kubeconfig with embedded client credentials"
 regex = '''(?i)(client-key-data|client-certificate-data|certificate-authority-data)\s*:\s*[A-Za-z0-9+/=]{40,}'''
 keywords = ["client-key-data", "client-certificate-data", "certificate-authority-data"]
 
-# The repository is public: real addresses and host names never belong in it,
-# whatever file they are in. Documentation values are allowed.
+# The repository is public: an address of a public range never belongs in it,
+# whatever file it is in. The addresses of the private ranges are written as
+# they are (docs/adr/0005-private-addresses-and-host-names-in-the-repository.md),
+# like the documentation values.
 [[rules]]
 id = "ip-address"
-description = "IPv4 address outside the documentation ranges (RFC 5737)"
+description = "Public IPv4 address: in none of the documentation ranges (RFC 5737) and in none of the private ones (RFC 1918)"
 regex = '''\b(?:\d{1,3}\.){3}\d{1,3}\b'''
 
 [[rules.allowlists]]
@@ -38,6 +40,9 @@ regexes = [
   '''^192\.0\.2\.''',
   '''^198\.51\.100\.''',
   '''^203\.0\.113\.''',
+  '''^10\.''',
+  '''^172\.(1[6-9]|2[0-9]|3[01])\.''',
+  '''^192\.168\.''',
   '''^127\.''',
   '''^0\.0\.0\.0$''',
   '''^255\.255\.255\.255$''',
@@ -49,39 +54,19 @@ regexes = [
 [[rules.allowlists]]
 paths = ['''^infrastructure/forgejo/base/theme/[^/]+\.css$''']
 
-# Documentation addresses are allowed here; unique-local and link-local ones
-# are reported by private-ipv6-address. A public address is global unicast,
-# 2000::/3, so its first group has four hexadecimal digits and starts with 2
-# or 3. Times and "host:port" therefore never match. The expression starts at
-# that first group, so that nothing is cut off in front of a "::".
+# A public address is global unicast, 2000::/3, so its first group has four
+# hexadecimal digits and starts with 2 or 3. Times and "host:port" therefore
+# never match, and neither does an address of a private range. The expression
+# starts at that first group, so that nothing is cut off in front of a "::".
 [[rules]]
 id = "ipv6-address"
-description = "IPv6 global unicast address outside the documentation range (RFC 3849)"
+description = "Public IPv6 address: global unicast outside the documentation range (RFC 3849)"
 regex = '''(?i)\b[23][0-9a-f]{3}(?::[0-9a-f]{0,4}){2,7}\b'''
 
 [[rules.allowlists]]
 regexTarget = "match"
 regexes = [
   '''(?i)^2001:0?db8:''',
-  '''(?i)^f[cd][0-9a-f]{2}:''',
-  '''(?i)^fe80:''',
-]
-
-[[rules]]
-id = "private-ipv6-address"
-description = "IPv6 unique-local or link-local address"
-regex = '''(?i)\b(?:f[cd][0-9a-f]{2}|fe80):[0-9a-f:]*[0-9a-f]'''
-
-[[rules]]
-id = "private-host-name"
-description = "Host name in a private-use suffix"
-regex = '''(?i)\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.(?:home|lan|local|internal|intranet|corp)\b'''
-
-[[rules.allowlists]]
-regexes = [
-  '''\.cluster\.local$''',
-  # field of a PersistentVolume, not a host name
-  '''^spec\.local$''',
 ]
 
 # Encrypted SOPS values and the SOPS MAC are ciphertext that only ever appears
