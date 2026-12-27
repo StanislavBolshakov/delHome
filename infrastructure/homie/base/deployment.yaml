@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homie
-          image: homie:0.1.1
+          image: homie:0.1.2
           imagePullPolicy: IfNotPresent
           args: ["--config", "/etc/homie/config.yaml"]
           # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
