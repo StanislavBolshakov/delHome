@@ -36,3 +36,9 @@ data:
   storage-provisioner.upstream: https://github.com/rancher/local-path-provisioner
   # renovate: datasource=docker depName=rancher/local-path-provisioner
   storage-provisioner.image: rancher/local-path-provisioner:v0.0.39
+
+  metallb.description: Gives the addresses of the site to the Services that publish them
+  metallb.upstream: https://metallb.universe.tf
+  # The version is the one of its chart; the chart ships the controller and the speaker.
+  # renovate: datasource=helm depName=metallb
+  metallb.version: 0.16.2

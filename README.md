@@ -25,6 +25,7 @@ flowchart LR
 | GitOps | Flux CD |
 | Manifests | Kustomize; Helm charts through `HelmRelease` |
 | Secrets | SOPS + age, one key per cluster |
+| Service addresses | MetalLB, layer 2 |
 | Scanning | Gitleaks |
 | Dependency updates | Renovate |
 

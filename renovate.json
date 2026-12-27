@@ -31,6 +31,11 @@
       "enabled": false
     },
     {
+      "description": "The chart of MetalLB is not on a registry of OCI artifacts: Renovate reads its index in the repository of the project.",
+      "matchDepNames": ["metallb"],
+      "registryUrls": ["https://metallb.github.io/metallb"]
+    },
+    {
       "description": "The kubernetes manager also reads the API group and kind of a manifest as if they were an image. They are not.",
       "matchManagers": ["kubernetes"],
       "matchCurrentVersion": "/^[a-z0-9.-]+\\/v[0-9]+(alpha[0-9]+|beta[0-9]+)?$/",

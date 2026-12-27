@@ -8,3 +8,4 @@ resources:
   - forgejo.yaml
   - postgres.yaml
   - storage.yaml
+  - metallb.yaml
