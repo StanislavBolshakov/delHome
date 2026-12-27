@@ -29,3 +29,11 @@ data:
       tsig:
         keyName: homie-test-key.del.home
         secretFile: /secrets/tsig/tsig.key
+
+    # The active check asks a route as a client does: the name through this
+    # server of DNS, then TCP, TLS against the CA of the site, and HTTP. The
+    # server is the test instance, the one that answers the names of the
+    # tests. It reports, and holds nothing back.
+    readiness:
+      resolver: 172.16.116.201:1153
+      caFiles: [/secrets/internal-ca/ca.crt]
