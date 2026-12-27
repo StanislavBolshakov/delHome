@@ -1,6 +1,7 @@
 # What the configuration reads as files: the key of the server of DNS, at
-# coredns.tsig.secretFile, and the CA of the entry point, at
-# readiness.caFiles. Each volume is the Secret next to this file.
+# coredns.tsig.secretFile; the CA of the site, at readiness.caFiles and
+# mikrotik.caFile; and the account on the router, at mikrotik.usernameFile
+# and mikrotik.passwordFile. Each volume is the Secret next to this file.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,6 +19,9 @@ spec:
             - name: internal-ca
               mountPath: /secrets/internal-ca
               readOnly: true
+            - name: router
+              mountPath: /secrets/mikrotik
+              readOnly: true
       volumes:
         - name: tsig
           secret:
@@ -25,3 +29,6 @@ spec:
         - name: internal-ca
           secret:
             secretName: homie-internal-ca
+        - name: router
+          secret:
+            secretName: homie-mikrotik

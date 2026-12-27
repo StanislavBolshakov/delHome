@@ -1,13 +1,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Cluster prx-01 at site-m117: the configuration of the site, and what the
-# configuration reads as files: the key of the server of DNS, and the CA of
-# the entry point.
+# configuration reads as files: the key of the server of DNS, the CA of the
+# site, and the account on the router.
 resources:
   - ../../../base
   - configmap.yaml
   - homie-tsig.sops.yaml
   - internal-ca.sops.yaml
+  - homie-mikrotik.sops.yaml
 # Each file is a volume of the Deployment: the Secret next to it.
 patches:
   - path: deployment-volumes.yaml

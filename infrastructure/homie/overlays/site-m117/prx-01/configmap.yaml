@@ -30,6 +30,15 @@ data:
         keyName: homie-test-key.del.home
         secretFile: /secrets/tsig/tsig.key
 
+    # The DNS of the router, over its REST API on HTTPS: the records of
+    # CoreDNS again, for the LAN, which asks the router. The certificate of
+    # the router is signed with the CA of the site, the account is its own.
+    mikrotik:
+      url: https://172.16.116.254:8443
+      usernameFile: /secrets/mikrotik/username
+      passwordFile: /secrets/mikrotik/password
+      caFile: /secrets/internal-ca/ca.crt
+
     # The active check asks a route as a client does: the name through this
     # server of DNS, then TCP, TLS against the CA of the site, and HTTP. The
     # server is the test instance, the one that answers the names of the
