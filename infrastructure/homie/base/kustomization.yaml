@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# namespace.yaml, crd.json, rbac.yaml and deployment.yaml are a copy of
+# deploy/manifests of HOMIE at the release that the catalog pins. When the
+# version moves, the copy moves too: compare that directory between the two
+# tags.
+# The image is taken from the catalog of software, see ../catalog. Its
+# ConfigMap goes next to the release.
+namespace: homie-system
+components:
+  - ../../catalog
+resources:
+  - namespace.yaml
+  - crd.json
+  - rbac.yaml
+  - deployment.yaml
+replacements:
+  - source:
+      kind: ConfigMap
+      name: catalog
+      fieldPath: data.homie\.image
+    targets:
+      - select:
+          kind: Deployment
+          name: homie
+        fieldPaths:
+          - spec.template.spec.containers.[name=homie].image

@@ -1,0 +1,56 @@
+# The key that signs the updates to the server of DNS that the
+# configuration names. HOMIE reads it from a file.
+apiVersion: v1
+kind: Secret
+metadata:
+    name: homie-tsig
+    namespace: homie-system
+type: Opaque
+stringData:
+    tsig.key: ENC[AES256_GCM,data:0rqD9gFEGi59N7ArJCw93ogSypDbPISPrrnrLr+tycDjv+6tENRRFhP73C8=,iv:ao4/xc/jLb0CuRjXj059yagXani7qDzhv2SG0kMHRvY=,tag:/BcbBuRRJ/r3hc8S1IaaTw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IG1sa2VtNzY4eDI1NTE5IDdveHQrQTFH
+            eXFCRkovcUZkMHM1eDNKSnVka0FEOVplUHBZMmRsand5VHo4TFBsWjRDa0J4M0lK
+            UDFKM2xKRld6bEZJN3RyUFoyZGpZMTZtZ21UdUpIYjB4ZlQydmxPNCtIN0VVTG1p
+            eVkrL284aUQ2MllGRXpKK1lzNVpnRE1BeTNVaUsvZFlpdFVKRGloYjdxNkoxU0VR
+            NTFYRFMySURzbkNKK3NwcHVtRDhWelRLYzQvZHIzUjQxOHEyYmZCSTdsNEg2ekND
+            Wm1JLzlMdTFTY0NxQy8xTldOZkZOa1pBN1dkZUM1VU9YNFJmNmZoeFJjYUxrR0hF
+            bVYwVWhLR2MvdkU3c1J2YUdxUFBCUmhqelVPS0tJNFMxUkthS2ZpTDRyVjVFMWJC
+            eUlSeU96TnhENFNqR0lYMTFiTERyMFEzVVJramU5RmRCOWFRODhjZ0VQeS9SRUZu
+            bjltbFYxckIyT0hiSms5SVdRMzl3WXliaXVhckxUczJmQ0dvekdmKzkxZUM2N3hO
+            bTAzNjg2YlNmSWtGSStKWDA1SUN0RkVmcXl2QmtaR01JWnZ2cW1NQTR5Uyt0emU2
+            d0h2YjczRWVUU0tkSVB5dGowZEV3bzk4cHhMMlFmelZUcGl4K3hRZDFyMlAySWYz
+            MDk3QXl4TWc5emlrclF3eklRZHRZUlY3L01MLzV0clFsVWpWZkF1OHpwalJYVFp2
+            Z2pkNTdKRm9QUUtQRTFmejJYMTlzZkJVMDRwSW5jdzM4Tjc5L1o1ZzFxUFhZMTRt
+            QUpCOW0wUkNDeGhwZUtJR2FOZm9Wcm1EbFFHSFRxK3QvbnN6RkZjWkFVa3RrRzVD
+            RzlFRTdReEJwZjd6WU5rZHJ1bWhsdVl4ZjVINm1aLys5YjBqZDk1dy9tazE0NHVV
+            amlBRDg5Z3EyYmJiTG5rZG4zRHRjOHZSZ0FDWFE0S3l2ajNSck15Q0xOZzZ4M0xD
+            QW5pL1lEMndZTTZIOVQ5NzluUWZJOUhPNzV6SE5PM2lCK1VzREJRakZhYkJFdGQy
+            N2tZQUNKbnRlb2NHZTBjK1ZzTGZvMmQ5YzF5YURFMWhVWHBwNTlYL1BESHJwcFox
+            NHMxNEtndldnRldMSEJxcG53Wm5IZ29xQ00zZ3JEeFk5QnhhVDY3eWgxcW44NHp0
+            VEhrRDhkZXBOMjFQbnhrVW9uU04rOGoyOUZvelJvQmhSNStBaXA3a0FpbzQzQVU5
+            L09FWFV2cVFwWERyTW5UQzN3b3BPOE9yYVVkL3kxYVNMRVRoa1pGNFFVLzlsN0lX
+            QUZ6c1Z0dTl3ZGhQRVVoOWx6SWZkaXBvVXVpQ1NGc0J2TDNrUlRISkEza2JqaWQ1
+            ak51WWhJbmtwS29YY1h5V3RSNmNoenE0dnpNd2gyNENkV1h3WGZmYW1KeU9FajRr
+            QXF6cDVHSm80WGt0dDlLTVBsRkg1dlpqb0ZDUjhNS1B0WlRrU3F4aGJTb2lBSjlM
+            NWErTjdGdm9wT2pnbDZmbmhoWS9lVjFERUtlbk1TbGl1NUs2RzB3Y3RMcmN4aldp
+            TXlTVFhMSGtVZTU5c0l5d1d4QUxESzVFVHcwejBTTmdIR2dDWTFQc1k5MG51czBL
+            RDMzMStEVmhseVZ6NGwvMW5RL3NGMlI5bm5LVXlFaEJCVTFYTnZZaFRRVEkrNTRN
+            cTdQSVptZUtzUnQ0b1Z4VC8yWWlxUFQ5RTkvS28zNVhBQTdPMkVEbmYxR2xoRUJN
+            TW1vcmxTNmE5dXBDUGIrR0ZXaFRsK3VIUnFxNGl3R05LZnpZYUQvcy9vS1BIbUF5
+            TVpDSHp4dUhsNGJIWHJ0c2wreE1ZVzNlaFd4eUwxQ2JOZXUwSytvQmFDbHE5Qjdu
+            bGpTTVVDT05URkdQbmFuM3MxNmhwV0FwOXorOFF3TnpqLzdCQ0piNnM0M2VDd0gx
+            M2xXSlNRNW5aQ3dONkxkNnRDN0Y3S20waHN0OW1VeVhKSGU3V3ZRdDNaNUpKZwpr
+            WS9WbWVDMWQ0VGUvMHJuckhHSUt1VWgrSkhBY1lvS2ljc1FHWDJ0U3FvCi0tLSAx
+            VVJLdHhRZ3YxRVA5N3djMDFyYXF3eCtnSCsyVkxaMUQzWFpZaHhSVFdzCn+r4xrT
+            OHWxkuVAlxPPPyp3l+FeBwBRrhY5Msf4geJg/Yf7XR2mtF0YIdLaHTmXUuKxHEbg
+            RQf6gDamjnxjoVg=
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1pq1rdwrqdvg2pplww7j5fdutpd4gqn4hx9rwhqwc8hehxuhx9638l5g7ytej77uz8w02ks7pg7dndj3fnjyvzq4nnvm9ywmcqxtdvvsl2mmsag8h8p922fvgg4q96wv6jnuyz02v4wzjjcj9y2rtrkxfxw2qxuy5e85z542w3sq4zsx05pt2fwjngs8jg4zwkyn7444j3rpyqqhk0060pjcu7s7tyesmzuyq9trz7pgje7rwn92zvuhvv4qdr3nzz7zlw3hqjmachmgcn2ch2seyrttasfzqes8uewqx7t8kyssyyg6aqyyn4kwx6m4ek4fzjc3558kje0h4ua30kjeflyptk9sku70w7rszyvpcd54nsr9e0799twl9dyuzqum4yf97nttk09sy89qagjn0u5f44mnz7u6rxd3qcshwezs8f9d0q9rfteuxmn7cwmr4v3sf6e7f2uhyrxzqmn3cqg3y7xjgp39ydaye5z6q792ngs3kvtxaq6x502262s2gju6kp4atqw7kqzytsu6np8svfen2ffg0p4xc42kayq968wjtjv53p79j2p9paz3rpgnu5sprvvlgeq7njxg44my53jvem2mngllzeh48sx4g4fzn6xfxhu8xmx73z9sc5txcry3vutrcdgx5umjselqq56akkde0vqrv2khnxhqgmfjaj064e93xq2ugqrx52j73pjwj5rpms3rzmjn68lrqvkfxpj4w5pa36yws7c3ltst30h0ff8frpcqu7xxddjjjpqjs2nfqdc7wt887p4mreq455s6qcpazz8ry5dv74yasg2rhjv5zd4sz0h63faxjxu8g73r0v2vqpdjt2jehgksfaevt34942pvx9wwngkfw9gvvcmy0a497h7zqst35nadcxswmpn7lkmcpk2mq9kcrqd2t3dejpvcu9gej6nsjyn5kmm80ydflav44fd8csavv66sy7mec3w8t7ns3322yjp9pgvrcpvrxxwle7uumx3t7jgueerlnzp5dpa254aups34ewjkdn73glzxcgqx3g30wcpzwe39dltxjd77zrz22dzpmyky8lwm4s5vw4tuj73marzzay3nrzyt5et5dw9lz27yd34mt7p30da5e854c2snx2njp5ga0fcgv2uc88xakvwzpstvpxez3vrumlzhng9mpn74rg3vxxtlr2py6a2c0rt9qyxgve76s4t4mgz5n86hn46w5twepsn4v42kjmfxeqp8y4pkcftw4xhzheemkmpsew4vwy3pfshuh3w78uf68yrykfyz3upxh0j9kktfaz38t6jn2lu2fe3yvzj8epfc5dqyst6nd2ysvu2twwaelga3kf2ps06ea9rev6qmp9e4nva0r59c42qz65zpr42rjwgwcx95xks06m6q60p9qj563rlpswfdcse333r90s5q3aw0zgwwmwm965jv6q2gwxy5n7z8gaeqjc5tgzyd7zryqaq2x0w3c2xd0r9cqg3lazsqgpyfq9geq89lu4glk2z82ux8s0mjp5tfsld35eff3z6tz0squn96y6jpg38ug7v3crq57dwrj8tvn4qs80xjczw3vzfsjzxpfj8ykrweghautxyecj5h2z34eelm3kgmkmn9j4z6qhqzkrzx09yxj74m8t2rl3ff4u4s8aznpt69djglyr6l7pn94wdfs3mzcaggjydv02zaes0p43myfc6y779vrgc05eexvacfuxqedz3cnp96ztpjzrrlfv6r625w0sm544zvtrvvvnncsug547qfl6scj2g22gxfqrtwwz25wju85qfms3fft2jytrx6wu77lm7hlayz7dghw3lsx43kmfvglfg4xlvtch6xd8ux6j2dvqgw96smw337y6t77rtd0xjzjlvh7ty846xhemwpw5vwv8vdvjywmtkhtqfyp7xu
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-27T12:48:35Z"
+    mac: ENC[AES256_GCM,data:JsL5OzzMdAvRqevRfcaLed4Tl99dfnG35PSpq9jAKYk4pFBlbfynp7MYcsOV+PCnDGbUJb1JmQMBVAH8DlHteY6q1G29m/0O9OnaS00Pm9ZYdppfvh8fnk9jYTINEbyqcHttjduy/KA5M9CC2u7Kmx7FIiOZ8Fo8vV+jxpWxjWk=,iv:MkEUHu/8g+4LWcnbopi7Llc/9J6EpTZ+/2KJi+9bjbc=,tag:HBB7grMgVeeNiS1+OHOFPQ==,type:str]
+    version: 3.13.3

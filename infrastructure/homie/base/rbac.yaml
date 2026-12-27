@@ -1,0 +1,42 @@
+# What the controller may do, and nothing else. No Secret, no Pod, no exec,
+# no other CRD. Cluster-wide: the routes of Traefik live in the namespace
+# of their Exposure.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: homie
+  namespace: homie-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homie
+rules:
+  - apiGroups: ["homie.twistedminds.ru"]
+    resources: ["exposures"]
+    verbs: ["list", "watch", "patch"]
+  - apiGroups: ["homie.twistedminds.ru"]
+    resources: ["exposures/status"]
+    verbs: ["patch"]
+  - apiGroups: ["traefik.io"]
+    resources: ["ingressroutes"]
+    verbs: ["get", "list", "watch", "create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: homie
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homie
+subjects:
+  - kind: ServiceAccount
+    name: homie
+    namespace: homie-system

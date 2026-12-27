@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Cluster prx-01 at site-m117: the configuration of the site, and the key of
+# the server of DNS that the configuration names.
+resources:
+  - ../../../base
+  - configmap.yaml
+  - homie-tsig.sops.yaml
+# The key is a file, where the configuration names it: the volume of the
+# Deployment is the Secret next to it.
+patches:
+  - path: deployment-tsig.yaml

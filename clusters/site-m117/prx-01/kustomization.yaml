@@ -10,3 +10,4 @@ resources:
   - storage.yaml
   - metallb.yaml
   - traefik.yaml
+  - homie.yaml

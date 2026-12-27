@@ -31,6 +31,12 @@
       "enabled": false
     },
     {
+      "description": "The deployment of HOMIE is a copy of its repository and names its image by a bare name; the image that runs comes from the catalog.",
+      "matchManagers": ["kubernetes"],
+      "matchDepNames": ["homie"],
+      "enabled": false
+    },
+    {
       "description": "The chart of MetalLB is not on a registry of OCI artifacts: Renovate reads its index in the repository of the project.",
       "matchDepNames": ["metallb"],
       "registryUrls": ["https://metallb.github.io/metallb"]
@@ -65,7 +71,7 @@
       "customType": "regex",
       "managerFilePatterns": ["/^infrastructure\\/catalog\\/catalog\\.yaml$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[\\w.-]+: [\\w.-]+(?:/[\\w.-]+)*:(?<currentValue>[^\\s]+)\\n",
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[\\w.-]+: [\\w.-]+(?:/[\\w.-]+)*:(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n",
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[\\w.-]+: (?<currentValue>[^\\s:]+)\\n"
       ]
     },

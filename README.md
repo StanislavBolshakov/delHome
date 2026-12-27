@@ -27,6 +27,7 @@ flowchart LR
 | Secrets | SOPS + age, one key per cluster |
 | Service addresses | MetalLB, layer 2 |
 | Ingress | Traefik: one entry point inside, one outside |
+| Publishing | HOMIE: an `Exposure` makes the route and the DNS records |
 | Scanning | Gitleaks |
 | Dependency updates | Renovate |
 

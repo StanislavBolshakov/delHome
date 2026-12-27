@@ -48,3 +48,8 @@ data:
   # The version is the one of its chart; the chart ships the controller and its CRDs.
   # renovate: datasource=docker depName=ghcr.io/traefik/helm/traefik
   traefik.version: 43.4.0
+
+  homie.description: The operator that turns an Exposure into a route and DNS records
+  homie.upstream: https://github.com/StanislavBolshakov/homie
+  # renovate: datasource=docker depName=ghcr.io/stanislavbolshakov/homie
+  homie.image: ghcr.io/stanislavbolshakov/homie:0.1.1@sha256:4cf90f022bbd2e5ad45210afa26284e0b2d3a35dbd34ecc1ecb441d681ae3bd6

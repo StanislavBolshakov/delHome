@@ -1,0 +1,93 @@
+# The controller: one replica, one process, no state of its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homie
+  namespace: homie-system
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homie
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homie
+    spec:
+      serviceAccountName: homie
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: homie
+          image: homie:0.1.1
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/etc/homie/config.yaml"]
+          # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
+          # their own.
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            # Which pod wrote an event.
+            - name: CONTROLLER_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: configuration
+              mountPath: /etc/homie
+              readOnly: true
+            # With `readiness.caFiles`: the CA of the entry point.
+            # - name: internal-ca
+            #   mountPath: /secrets/internal-ca
+            #   readOnly: true
+            # With `coredns.tsig.secretFile`, `mikrotik.caFile`,
+            # `mikrotik.usernameFile` and `mikrotik.passwordFile`.
+            # - name: tsig
+            #   mountPath: /secrets/tsig
+            #   readOnly: true
+            # - name: router
+            #   mountPath: /secrets/mikrotik
+            #   readOnly: true
+      volumes:
+        - name: configuration
+          configMap:
+            name: homie
+        # - name: internal-ca
+        #   secret:
+        #     secretName: homie-internal-ca
+        # - name: tsig
+        #   secret:
+        #     secretName: homie-tsig
+        # - name: router
+        #   secret:
+        #     secretName: homie-mikrotik
