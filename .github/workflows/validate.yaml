@@ -90,4 +90,4 @@ jobs:
           validate metallb infrastructure/metallb/overlays/site-m117/prx-01 \
             clusters/site-m117/prx-01/metallb.yaml
           validate traefik infrastructure/traefik/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/traefik.yaml
+            clusters/site-m117/prx-01/traefik.yaml -skip Secret

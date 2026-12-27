@@ -9,6 +9,13 @@ spec:
   # are objects of the CRDs that MetalLB installs.
   dependsOn:
     - name: metallb
+  # The certificate is stored encrypted with SOPS. Flux decrypts it with the
+  # age identity in this Secret, which is created by hand once per cluster and
+  # listed by no Kustomization, so nothing prunes it.
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
   interval: 10m0s
   path: ./infrastructure/traefik/overlays/site-m117/prx-01
   prune: true

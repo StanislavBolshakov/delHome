@@ -89,6 +89,12 @@ spec:
         curvePreferences:
           - X25519MLKEM768
           - SecP256r1MLKEM768
+    # The certificate of the internal names is the one of the zone: it is the
+    # default of both entry points, so a router has it without naming a Secret.
+    tlsStore:
+      default:
+        defaultCertificate:
+          secretName: traefik-default-cert
     # The routes are objects of the CRDs of Traefik, written by HOMIE. The
     # provider of the Ingress of Kubernetes has nothing to read. The names
     # Traefik makes for a route carry its namespace, so that two routes with
