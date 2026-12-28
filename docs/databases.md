@@ -27,3 +27,19 @@ verifies the server (`sslmode=verify-full`) needs the CA that signed its
 certificate: `ca.crt` of the Secret `pg-01-server-ca`. A Secret is not visible
 from another namespace, so a service gets a copy in a ConfigMap of its own,
 as `forgejo-pg-ca` does.
+
+## Extensions
+
+An extension the image carries (`vector`, `cube`, `earthdistance`, `pg_trgm`
+and the rest) is listed in `extensions` of the `Database`, a dependency
+before what needs it: the operator runs `CREATE EXTENSION` for each, in the
+order of the list, with no cascade.
+
+An extension the image does not carry can come as an image volume.
+`postgres/cluster.yaml` does it for VectorChord: `spec.postgresql.extensions`
+of the Cluster names the image and the directories inside it with the control
+files and the library, and `spec.postgresql.shared_preload_libraries` has the
+library preloaded next to the ones the operator manages. The image must be
+built for the major of the cluster, for a glibc no newer than the one of its
+image: the PostgreSQL image is the flavor `standard` on Debian 12 for that
+reason, where the default is on Debian 11.

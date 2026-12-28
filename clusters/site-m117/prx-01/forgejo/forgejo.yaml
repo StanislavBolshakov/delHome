@@ -53,8 +53,8 @@ spec:
         # Forgejo runs its migrations against the database at the first start:
         # the database, its owner and the password have to be in place first.
         - name: wait-for-database
-          # The same image as the instance of PostgreSQL, see ../postgres/:
-          # the client it carries waits for the database.
+          # The client of PostgreSQL of the same major as the instance,
+          # see ../postgres/: it waits for the database.
           image: ghcr.io/cloudnative-pg/postgresql:18.6
           command:
             - sh

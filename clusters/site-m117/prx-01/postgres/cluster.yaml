@@ -19,9 +19,14 @@ metadata:
     # volume with the data.
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
-  # The same image as the container that waits for the database in forgejo/.
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql extractVersion=^(?<version>\d+\.\d+)-standard-bookworm$
+  # The flavor `standard` of the release, on Debian 12: the image the
+  # operator takes by default is on Debian 11, whose glibc is older than
+  # the one the library of VectorChord below is built for. The same
+  # PostgreSQL, with the same extensions. The databases sort by their
+  # provider `c`, the order of the code points of PostgreSQL itself, so
+  # the libc around them can change.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-standard-bookworm
   instances: 1
   # The operator works through its own superuser connection. Nobody else gets
   # one.
@@ -59,6 +64,27 @@ spec:
       # A setting of the extension is what enables it: the operator then
       # preloads its library and creates it in every database.
       pg_stat_statements.max: "10000"
+    # VectorChord, the index of vectors of Immich, as an image volume: the
+    # operator mounts the image read-only in the instance at /extensions/vchord,
+    # tells PostgreSQL where in it the control files and the library are, and
+    # preloads the library next to the ones it manages on its own. The image
+    # is built for PostgreSQL 18, the major of the Cluster: the tag moves with
+    # it. The extensions themselves are created in the database of Immich by
+    # its Database, in immich/.
+    shared_preload_libraries:
+      - vchord.so
+    extensions:
+      - name: vchord
+        image:
+          # renovate: datasource=docker depName=ghcr.io/tensorchord/vchord-scratch extractVersion=^pg18-(?<version>.+)$
+          reference: ghcr.io/tensorchord/vchord-scratch:pg18-v1.1.1
+        # The image keeps the layout of Debian; the operator adds the two
+        # paths under its mount. For the control files the entry is the
+        # parent of the directory `extension`: PostgreSQL appends that itself.
+        extension_control_path:
+          - usr/share/postgresql/18
+        dynamic_library_path:
+          - usr/lib/postgresql/18/lib
   replicationSlots:
     highAvailability:
       enabled: false
