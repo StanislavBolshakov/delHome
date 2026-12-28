@@ -106,6 +106,21 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: gpu
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/gpu
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: homie
   namespace: flux-system
 spec:
