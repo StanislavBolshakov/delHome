@@ -18,19 +18,6 @@ id_ecdsa*
 kubeconfig*
 *.kubeconfig
 
-# --- OpenTofu / Terraform ----------------------------------------------------
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-crash.log
-crash.*.log
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-.terraform/
-
 # --- Decrypted secrets and local environment ---------------------------------
 .env
 .env.*

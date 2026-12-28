@@ -96,9 +96,9 @@ the first apply is never a conflict later.
 
 ## Adding a cluster
 
-1. Create `clusters/<site>/<cluster>/` after the pattern of `site-m117/prx-01`,
-   and `infrastructure/<component>/overlays/<site>/<cluster>/` for every
-   component it uses. `flux install --export` writes the component manifests.
+1. Create `clusters/<site>/<cluster>/` as a copy of `site-m117/prx-01`, the
+   components it uses alone. `flux install --export` writes the manifests of
+   Flux.
 2. Add a rule for the cluster to `.sops.yaml` with a recipient of its own, and
    generate its identity with `age-keygen`. No identity is shared between
    clusters.

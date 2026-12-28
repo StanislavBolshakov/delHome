@@ -48,12 +48,6 @@ regexes = [
   '''^255\.255\.255\.255$''',
 ]
 
-# The stylesheets of the GitHub theme are taken unchanged from one release,
-# pinned by SHA-256 in their README. Coordinates in the SVG paths they carry
-# look like addresses to the expression above.
-[[rules.allowlists]]
-paths = ['''^infrastructure/forgejo/base/theme/[^/]+\.css$''']
-
 # A public address is global unicast, 2000::/3, so its first group has four
 # hexadecimal digits and starts with 2 or 3. Times and "host:port" therefore
 # never match, and neither does an address of a private range. The expression

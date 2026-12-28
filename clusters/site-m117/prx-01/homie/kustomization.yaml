@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - homie.yaml
+  - crd.json
+  - internal-ca.sops.yaml
+# The key of the server of DNS and the account on the router come from files
+# of lines that Flux decrypts. The hash in the name of each Secret restarts
+# the pod whenever a value changes: HOMIE reads its files at its start alone.
+secretGenerator:
+  - name: homie-tsig
+    namespace: homie-system
+    envs:
+      - homie-tsig.sops.env
+  - name: homie-mikrotik
+    namespace: homie-system
+    envs:
+      - homie-mikrotik.sops.env
+# The hash in the name of the ConfigMap restarts the pod whenever the
+# configuration changes, for the same reason.
+configMapGenerator:
+  - name: homie
+    namespace: homie-system
+    files:
+      - config.yaml

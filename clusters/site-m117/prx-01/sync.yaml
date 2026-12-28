@@ -1,0 +1,186 @@
+# One Kustomization of Flux per component, each building one directory of
+# this cluster. Five of them hold files under SOPS, which Flux decrypts with
+# the age identity in the Secret `sops-age` of the namespace of Flux: made by
+# hand once per cluster and listed by no Kustomization, so nothing prunes it.
+# Orphan: the resources of a component survive the deletion of its
+# Kustomization, a CRD with every custom object of its kind and a service
+# with its volumes among them.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: storage
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/storage
+  # Storage is adopted, never replaced: a manifest removed from Git leaves
+  # its resource, which holds data.
+  prune: false
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cloudnative-pg
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/postgres/operator
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgres
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/postgres
+  # The Cluster is annotated against pruning: a manifest removed from Git
+  # must never make the operator delete the volume with the data.
+  prune: true
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The first start pulls the image and initializes the instance.
+  timeout: 15m0s
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: metallb
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/metallb
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  # The addresses of its Services come from the pools of MetalLB, and those
+  # are objects of the CRDs that MetalLB installs.
+  dependsOn:
+    - name: metallb
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/traefik
+  prune: true
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: homie
+  namespace: flux-system
+spec:
+  # The routes are objects of the CRDs of Traefik, and HOMIE watches them from
+  # its start.
+  dependsOn:
+    - name: traefik
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/homie
+  prune: true
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo
+  namespace: flux-system
+spec:
+  # The database and the role that Forgejo starts against are declared here as
+  # well, on the instance of PostgreSQL. So is the Exposure of its Service:
+  # its route is an object of the CRDs of Traefik, and HOMIE writes it.
+  dependsOn:
+    - name: postgres
+    - name: homie
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/forgejo
+  # Pruning removes a Secret or a ConfigMap of the settings whenever its hash
+  # changes; the volume is annotated against it.
+  prune: true
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The first start pulls the image and runs the migrations.
+  timeout: 10m0s
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: authelia
+  namespace: flux-system
+spec:
+  # The Exposure of its Service is declared here as well: its route is an
+  # object of the CRDs of Traefik, and HOMIE writes it.
+  dependsOn:
+    - name: homie
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  interval: 10m0s
+  path: ./clusters/site-m117/prx-01/authelia
+  # Pruning removes a Secret or a ConfigMap of the settings whenever its hash
+  # changes; the two volumes are annotated against it.
+  prune: true
+  deletionPolicy: Orphan
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The first start pulls two images and makes the schema of the database.
+  timeout: 10m0s
+  wait: true

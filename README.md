@@ -9,7 +9,7 @@ flowchart LR
   REPO[("GitHub<br/>manifests, SOPS-encrypted secrets")]
   subgraph CL["k3s cluster"]
     FLUX["Flux"]
-    INFRA["infrastructure, workloads"]
+    INFRA["one directory per component"]
   end
   OPS -->|"git push"| REPO
   OPS -->|"kubectl"| CL
@@ -34,13 +34,12 @@ flowchart LR
 ## Layout
 
 ```
-clusters/<site>/<cluster>/                              everything that belongs to one cluster
-infrastructure/<component>/base/                        shared by all clusters
-infrastructure/<component>/overlays/<site>/<cluster>/   what differs on a cluster
-infrastructure/catalog/                                 what the clusters run, with its versions
+clusters/<site>/<cluster>/               everything that belongs to one cluster:
+                                         sync.yaml, one Flux Kustomization per component,
+                                         and one directory per component
 bootstrap/workstation/                                  pinned installer for the tools
 bootstrap/k3s/                                          configuration of a node
-docs/                                                   bootstrap, databases, disaster recovery, decisions
+docs/                                                   bootstrap, databases, disaster recovery, Forgejo, decisions
 ```
 
 ## Workstation

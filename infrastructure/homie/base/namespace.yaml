@@ -1,9 +1,0 @@
-# The namespace of the controller. The labels put every pod of the namespace
-# under the restricted profile of Pod Security Standards.
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: homie-system
-  labels:
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/enforce-version: latest

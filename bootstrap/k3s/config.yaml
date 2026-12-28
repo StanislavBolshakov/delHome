@@ -6,8 +6,8 @@
 cluster-init: true
 secrets-encryption: true
 write-kubeconfig-mode: "0600"
-# The storage of a cluster comes from infrastructure/storage, with its own
-# classes, so the bundled provisioner stays off.
+# The storage of a cluster comes from the directory `storage/` of the
+# cluster, with classes of its own, so the bundled provisioner stays off.
 disable:
   - local-storage
   - traefik

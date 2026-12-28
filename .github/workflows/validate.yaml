@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 env:
+  # renovate: datasource=github-releases depName=fluxcd/flux2
   FLUX_VERSION: 2.10.2
   FLUX_SHA256: bb8d4e122bbd22224ecbbd519e0ef65d74e2468410f4293ad56926d1db769544
   KUBECONFORM_VERSION: 0.8.0
@@ -38,16 +39,15 @@ jobs:
           tar -xzf kubeconform.tgz -C bin kubeconform
           echo "$PWD/bin" >> "$GITHUB_PATH"
 
-      # The version of Flux is written by its bootstrap into gotk-components.yaml
-      # and listed in the catalog; this job installs the same one. Checked here,
-      # so that the three cannot drift apart unnoticed.
-      - name: Check the catalog
+      # The version of Flux is written by its bootstrap into gotk-components.yaml;
+      # this job installs the same one. Checked here, so that the two cannot
+      # drift apart unnoticed.
+      - name: Check the version of Flux
         run: |
           set -euo pipefail
-          listed=$(sed -n 's/^  flux\.version: //p' infrastructure/catalog/catalog.yaml)
           written=$(sed -n 's/^# Flux Version: v//p' clusters/site-m117/prx-01/flux-system/gotk-components.yaml)
-          if [ "$listed" != "$written" ] || [ "$listed" != "$FLUX_VERSION" ]; then
-            echo "the version of Flux differs: catalog $listed, gotk-components.yaml $written, this job $FLUX_VERSION" >&2
+          if [ "$written" != "$FLUX_VERSION" ]; then
+            echo "the version of Flux differs: gotk-components.yaml $written, this job $FLUX_VERSION" >&2
             exit 1
           fi
 
@@ -57,7 +57,10 @@ jobs:
       # manifests of its own. A Secret that is still encrypted carries the
       # metadata of SOPS and can be validated only with the key, which this job
       # does not have: its kind is skipped in the build that holds one. So is
-      # a CustomResourceDefinition: the schemas have none for its kind.
+      # a CustomResourceDefinition: the schemas have none for its kind. So is
+      # an Exposure: the catalog has none for its kind, and given the CRD of
+      # HOMIE for a schema, kubeconform takes anything for one. The API server
+      # checks an Exposure when it applies it.
       - name: Validate manifests
         run: |
           set -euo pipefail
@@ -65,32 +68,34 @@ jobs:
             -schema-location default
             -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
           # The schemas are downloaded on every run, and the server now and then
-          # refuses them: a build is tried three times, with a pause, before it
-          # counts as failed.
+          # refuses them: a build is tried five times, with a pause of half a
+          # minute, before it counts as failed.
           validate() {
             local attempt
-            for attempt in 1 2 3; do
+            for attempt in 1 2 3 4 5; do
               if flux build kustomization "$1" --path "$2" --kustomization-file "$3" --dry-run \
                 | kubeconform "${schemas[@]}" "${@:4}"; then
                 return 0
               fi
-              [ "$attempt" -lt 3 ] && sleep 15
+              [ "$attempt" -lt 5 ] && sleep 30
             done
             return 1
           }
           validate flux-system clusters/site-m117/prx-01 \
             clusters/site-m117/prx-01/flux-system/gotk-sync.yaml -skip CustomResourceDefinition
-          validate storage infrastructure/storage/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/storage.yaml
-          validate cloudnative-pg infrastructure/cloudnative-pg/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/cloudnative-pg.yaml
-          validate postgres infrastructure/postgres/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/postgres.yaml -skip Secret
-          validate forgejo infrastructure/forgejo/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/forgejo.yaml
-          validate metallb infrastructure/metallb/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/metallb.yaml
-          validate traefik infrastructure/traefik/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/traefik.yaml -skip Secret
-          validate homie infrastructure/homie/overlays/site-m117/prx-01 \
-            clusters/site-m117/prx-01/homie.yaml -skip Secret,CustomResourceDefinition
+          validate storage clusters/site-m117/prx-01/storage \
+            clusters/site-m117/prx-01/sync.yaml
+          validate cloudnative-pg clusters/site-m117/prx-01/postgres/operator \
+            clusters/site-m117/prx-01/sync.yaml
+          validate postgres clusters/site-m117/prx-01/postgres \
+            clusters/site-m117/prx-01/sync.yaml -skip Secret
+          validate forgejo clusters/site-m117/prx-01/forgejo \
+            clusters/site-m117/prx-01/sync.yaml -skip Exposure
+          validate authelia clusters/site-m117/prx-01/authelia \
+            clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
+          validate metallb clusters/site-m117/prx-01/metallb \
+            clusters/site-m117/prx-01/sync.yaml
+          validate traefik clusters/site-m117/prx-01/traefik \
+            clusters/site-m117/prx-01/sync.yaml -skip Secret
+          validate homie clusters/site-m117/prx-01/homie \
+            clusters/site-m117/prx-01/sync.yaml -skip Secret,CustomResourceDefinition

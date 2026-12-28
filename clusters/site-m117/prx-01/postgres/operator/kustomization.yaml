@@ -1,0 +1,6 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The operator is its own Kustomization of Flux, under the instance it runs:
+# the instance waits for it.
+resources:
+  - cloudnative-pg.yaml

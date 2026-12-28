@@ -1,9 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-# Cluster prx-01 at site-m117: the two addresses of Traefik, in a pool of
-# MetalLB each, and the certificate of the internal names. Nothing else
-# differs from the base.
-resources:
-  - ../../../base
-  - pools.yaml
-  - default-cert.sops.yaml

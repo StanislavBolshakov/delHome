@@ -1,0 +1,67 @@
+# A volume is a directory under the path of the class of its claim, made by
+# the helper pod. `teardown` runs for a class that reclaims with Delete, the
+# class `local-path` alone: the other two retain. The helper image is the one
+# of the manifest of the release of the provisioner.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: local-path-config
+  namespace: kube-system
+data:
+  config.json: |-
+    {
+      "storageClassConfigs": {
+        "local-path": {
+          "nodePathMap": [
+            {
+              "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+              "paths": [
+                "/var/lib/rancher/k3s/storage"
+              ]
+            }
+          ]
+        },
+        "nvme": {
+          "nodePathMap": [
+            {
+              "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+              "paths": [
+                "/data/nvme/pv"
+              ]
+            }
+          ]
+        },
+        "hdd": {
+          "nodePathMap": [
+            {
+              "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+              "paths": [
+                "/data/hdd/pv"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  setup: |-
+    #!/bin/sh
+    set -eu
+    mkdir -m 0777 -p "${VOL_DIR}"
+    chmod 700 "${VOL_DIR}/.."
+  teardown: |-
+    #!/bin/sh
+    set -eu
+    rm -rf "${VOL_DIR}"
+  helperPod.yaml: |-
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: helper-pod
+    spec:
+      containers:
+      - name: helper-pod
+        image: "rancher/mirrored-library-busybox:1.38.0"
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          seLinuxOptions:
+            level: s0-s0:c0.c1023

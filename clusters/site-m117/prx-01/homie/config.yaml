@@ -1,0 +1,48 @@
+# The configuration of the site, as HOMIE reads it. Every key, and what it
+# means, is in deploy/examples/configmap.example.yaml of its repository. A
+# section that is absent is a provider that is off.
+clusterId: delhome
+# The address of the Service `traefik-internal`.
+internalVip: 172.16.116.251
+
+routes:
+  entryPoints: { internal: private, external: public }
+  tls:
+    # The default certificate of Traefik is the one of the internal names.
+    internal: { default: true }
+    external: { resolver: letsencrypt }
+
+# A record is asked for again a minute after it was written.
+dns:
+  ttlSeconds: 60
+
+# The stores on dns.del.home: HOMIE writes its records there over RFC
+# 2136, signed with the key of its own account, which may write A, AAAA
+# and TXT alone. Two zones: the zone of the site, and the public zone, for
+# a name of it that the DNS of the site answers with the address of the
+# LAN. That name is served inside under its own name, by the split
+# horizon of the DNS host.
+coredns:
+  server: 172.16.116.201:1054
+  zones: [del.home, twistedminds.ru]
+  tsig:
+    keyName: homie-key.del.home
+    secretFile: /secrets/tsig/tsig.key
+
+# The DNS of the router, over its REST API on HTTPS: the records of
+# CoreDNS again, for the LAN, which asks the router. The certificate of
+# the router is signed with the CA of the site, the account is its own.
+mikrotik:
+  url: https://172.16.116.254:8443
+  usernameFile: /secrets/mikrotik/username
+  passwordFile: /secrets/mikrotik/password
+  caFile: /secrets/internal-ca/ca.crt
+
+# The active check asks a route as a client does: the name through this
+# server of DNS, then TCP, TLS against the CA of the site, and HTTP. The
+# server is the one the node asks, Blocky on the DNS host: it answers the
+# zone of the site from the store, as every client of the LAN does. It
+# reports, and holds nothing back.
+readiness:
+  resolver: 172.16.116.201:53
+  caFiles: [/secrets/internal-ca/ca.crt]

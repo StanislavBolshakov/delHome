@@ -1,0 +1,75 @@
+# The two addresses of Traefik, in a pool of MetalLB each. A pool gives its
+# address only to a Service that names it, so no other Service can take one.
+# Both pools are announced on the network of the node: an address is answered
+# for as long as the pod of Traefik is ready behind its Service.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: internal
+  namespace: metallb-system
+spec:
+  addresses:
+    - 172.16.116.251/32
+  autoAssign: false
+---
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: external
+  namespace: metallb-system
+spec:
+  addresses:
+    - 172.16.116.252/32
+  autoAssign: false
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: layer2
+  namespace: metallb-system
+---
+# The certificate of the public zone comes from Let's Encrypt, over the DNS
+# challenge in that zone, which is at Selectel. A router that names the
+# resolver and the domain makes Traefik ask for the certificate, and keep it
+# renewed: the wildcard takes every name of the zone at once. What Traefik
+# obtains lands in the default store, where a route of HOMIE has it by the
+# name of the connection, as it has the certificate of the internal names.
+# The router serves nothing: it is on the entry point outside, under a name
+# nothing is published under, and hands over to the service of Traefik that
+# does nothing, which answers 418. It is named a TraefikService: as a
+# Service, the provider looks for it among the Services of Kubernetes.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: certificate-twistedminds
+  namespace: traefik
+spec:
+  entryPoints:
+    - public
+  routes:
+    - match: Host(`certificate.twistedminds.ru`)
+      kind: Rule
+      services:
+        - name: noop@internal
+          kind: TraefikService
+  tls:
+    certResolver: letsencrypt
+    domains:
+      - main: "*.twistedminds.ru"
+---
+# The name of the zone of the site of Forgejo leads to the name of the public
+# zone, for good: Forgejo has one name, and the sign-in by the portal has
+# one address of the call back. The route of HOMIE serves both names, and
+# HOMIE suffers no other route on a name of its own: the redirection is a
+# middleware of the entry point inside instead, which answers before any
+# route is asked, and matches that name alone.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: forgejo-alias
+  namespace: traefik
+spec:
+  redirectRegex:
+    regex: ^https://git\.del\.home/(.*)
+    replacement: https://git.twistedminds.ru/${1}
+    permanent: true

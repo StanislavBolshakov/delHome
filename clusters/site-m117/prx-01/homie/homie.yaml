@@ -1,0 +1,145 @@
+# The labels put every pod of the namespace under the restricted profile of
+# Pod Security Standards.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: homie-system
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+# What the controller may do, and nothing else. No Secret, no Pod, no exec,
+# no other CRD. Cluster-wide: the routes of Traefik live in the namespace
+# of their Exposure.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: homie
+  namespace: homie-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homie
+rules:
+  - apiGroups: ["homie.twistedminds.ru"]
+    resources: ["exposures"]
+    verbs: ["list", "watch", "patch"]
+  - apiGroups: ["homie.twistedminds.ru"]
+    resources: ["exposures/status"]
+    verbs: ["patch"]
+  - apiGroups: ["traefik.io"]
+    resources: ["ingressroutes"]
+    verbs: ["get", "list", "watch", "create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: homie
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homie
+subjects:
+  - kind: ServiceAccount
+    name: homie
+    namespace: homie-system
+---
+# The controller: one replica, one process, no state of its own. The
+# namespace, the roles and the Deployment are those of deploy/manifests of
+# HOMIE at the release of the image: when the version moves, compare that
+# directory between the two tags.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homie
+  namespace: homie-system
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homie
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homie
+    spec:
+      serviceAccountName: homie
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: homie
+          image: ghcr.io/stanislavbolshakov/homie:0.1.3@sha256:cb2b92016bdd93179557eded9a67596f9907cdb0d8bc3c0caf8346b1352cd8f5
+          args: ["--config", "/etc/homie/config.yaml"]
+          # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
+          # their own.
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Which pod wrote an event.
+            - name: CONTROLLER_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          # What the configuration reads as files: the key of the server of
+          # DNS, at coredns.tsig.secretFile; the CA of the site, at
+          # readiness.caFiles and mikrotik.caFile; and the account on the
+          # router, at mikrotik.usernameFile and mikrotik.passwordFile. Each
+          # volume is a Secret of this directory.
+          volumeMounts:
+            - name: tsig
+              mountPath: /secrets/tsig
+              readOnly: true
+            - name: internal-ca
+              mountPath: /secrets/internal-ca
+              readOnly: true
+            - name: router
+              mountPath: /secrets/mikrotik
+              readOnly: true
+            - name: configuration
+              mountPath: /etc/homie
+              readOnly: true
+      volumes:
+        - name: tsig
+          secret:
+            secretName: homie-tsig
+        - name: internal-ca
+          secret:
+            secretName: homie-internal-ca
+        - name: router
+          secret:
+            secretName: homie-mikrotik
+        - name: configuration
+          configMap:
+            name: homie

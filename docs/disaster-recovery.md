@@ -27,7 +27,10 @@ is obtained again by hand, because none of it is in Git:
 - the kubeconfig of the cluster: copy `/etc/rancher/k3s/k3s.yaml` from the
   node, point its server at the node and keep it readable by its owner only;
 - the age identity of the cluster (see below);
-- an SSH key that the node accepts.
+- an SSH key that the node accepts;
+- the secrets of Authelia in plain, under `~/.secrets/authelia/`: the
+  configuration under SOPS is made of them, and `users.yml` is the copy a
+  new volume of Authelia is given by hand (see [Volumes](#volumes)).
 
 ## Age key
 
@@ -54,27 +57,10 @@ grep -v '^#' keys.txt \
 
 ## Rebuild a cluster
 
-The node is installed from `bootstrap/k3s/` as described in
-[Bootstrap](bootstrap.md). What identifies the machine is put on the node by
+The node is installed and Flux is bootstrapped as [Bootstrap](bootstrap.md)
+says, with the age identity restored into the cluster before the last
+command of the bootstrap. What identifies the machine is put on the node by
 hand, and the kubeconfig goes to the workstation.
-
-Flux reads the repository over anonymous HTTPS, so no GitHub credential is
-involved.
-
-```sh
-flux install --version=v2.10.2 \
-  --components=source-controller,kustomize-controller,helm-controller \
-  --namespace=flux-system
-grep -v '^#' keys.txt \
-  | kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/dev/stdin
-kubectl apply --server-side --field-manager=kustomize-controller \
-  -f clusters/<site>/<cluster>/flux-system/gotk-sync.yaml
-flux get kustomizations --namespace=flux-system
-```
-
-`gotk-sync.yaml` is the whole bootstrap: the repository, and the Kustomization
-that pulls the directory of the cluster, which lists Flux itself and one
-Kustomization per component.
 
 ## Volumes
 
@@ -108,6 +94,40 @@ which keeps the owner, the group and the mode: the provisioner creates a
 directory of a volume as `0777 root:root`, and `/data/nvme/pv` and
 `/data/hdd/pv` are `0700`. After a disk is replaced, restore the directories
 under their previous names and recreate the volume objects from the export.
+
+The file of the users of Authelia is on its volume and in no repository: it
+is lost with the volume. Authelia does not start without a user, so a new
+volume gets a file with at least one first, written onto it by a pod that
+mounts the claim. The copy on the workstation may be old: a password changed
+at the portal since is not in it.
+
+```sh
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: users
+  namespace: authelia
+spec:
+  restartPolicy: Never
+  containers:
+    - name: users
+      image: $(kubectl -n authelia get deploy authelia -o jsonpath='{.spec.template.spec.containers[0].image}')
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: data
+          mountPath: /config
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: authelia
+EOF
+kubectl -n authelia wait pod/users --for=condition=Ready
+kubectl -n authelia exec -i users -- sh -c 'umask 077; cat > /config/users.yml' < ~/.secrets/authelia/users.yml
+kubectl -n authelia delete pod users
+```
+
+Authelia reads the file again within its refresh interval.
 
 A database is not recovered by copying its directory, and not onto hardware
 of another architecture. It needs a logical dump, taken while it runs, and a

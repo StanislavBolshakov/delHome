@@ -1,0 +1,123 @@
+# The append-only file. Small: the sessions of a while, not a database.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis
+  namespace: authelia
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 128Mi
+---
+# The server, alone in its pod, for the sessions of Authelia. Everything is
+# given on the command line: no file of configuration to keep in step with
+# the Deployment. The password reaches the command line from the environment,
+# which the kubelet fills from the Secret: the manifest holds the name of the
+# variable alone. The append-only file keeps what was written across a
+# restart.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: authelia
+spec:
+  strategy:
+    # The volume can be mounted by one pod only.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      # A Service named `redis` in the namespace would otherwise put the
+      # variables of a service link into the environment of this pod.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:8.12.2-alpine
+          command:
+            - redis-server
+          args:
+            - --requirepass
+            - $(REDIS_PASSWORD)
+            - --appendonly
+            - "yes"
+            # The sessions are kept, never evicted: a write past the
+            # limit fails, loud.
+            - --maxmemory
+            - 32mb
+            - --maxmemory-policy
+            - noeviction
+          ports:
+            - name: redis
+              containerPort: 6379
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis
+                  key: password
+          # The client of the probes takes the password from its environment
+          # as well: it is on no command line.
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis
+---
+# Reached by its name alone inside the namespace: `redis`, port 6379. Cluster
+# IP only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: authelia
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

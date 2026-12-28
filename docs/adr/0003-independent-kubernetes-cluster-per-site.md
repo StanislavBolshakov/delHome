@@ -1,6 +1,6 @@
 # ADR 0003: Independent Kubernetes clusters, at least one per site
 
-- **Status:** accepted
+- **Status:** accepted, amended 2026-12-28
 - **Date:** 2026-12-24
 
 ## Context
@@ -23,16 +23,18 @@ Every k3s installation is an independent cluster, whatever site it stands on.
   cluster as nodes only by a separate decision, because that changes the
   storage and failure behaviour of that cluster.
 - In Git everything that belongs to one cluster is under
-  `clusters/<site>/<cluster>/`: its Flux components and sync source, one Flux
-  Kustomization per component it uses, and its encrypted secrets. What a
-  component is lives in `infrastructure/<component>/base/`, and what differs
-  on a cluster in `infrastructure/<component>/overlays/<site>/<cluster>/`. The
-  first cluster is `site-m117/prx-01`.
-- Clusters share nothing at runtime. What they have in common lives in Git:
-  components in `infrastructure/<component>/base/` and, where needed, values
-  encrypted to the key of every cluster that uses them.
+  `clusters/<site>/<cluster>/`: the manifests of Flux, `sync.yaml` with one
+  Flux Kustomization per component, and one directory per component with its
+  manifests and its encrypted secrets. The first cluster is `site-m117/prx-01`.
+- Clusters share nothing, at runtime or in Git. A component lives in the
+  directory of the cluster that runs it; a new cluster starts from a copy.
 - Adding a cluster leaves every existing cluster untouched. No cluster is
   created before its hardware exists.
+
+Amended 2026-12-28: a component was a base shared by every cluster and an
+overlay per cluster. With one cluster the base and the overlay were folded
+into the directory of the cluster; what a second cluster would share is a
+question for the day there is one.
 
 ## Consequences
 

@@ -1,0 +1,166 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: authelia
+  annotations:
+    # Deleting the namespace deletes the volumes in it, whatever their
+    # own annotation says.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+# The database of Authelia, with what it keeps of the second factor and of
+# the consents, and the notifications; and the file of the users. The volume
+# is its only copy: local-path-provisioner enforces no quota on it and
+# cannot resize it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authelia
+  namespace: authelia
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Authelia: the portal of authentication of the site and its provider of
+# OpenID Connect. Its whole configuration is one file, the Secret
+# `authelia-configuration` next to this file: the secrets are in it, and in
+# the repository the file is under SOPS. The users are a file on the volume,
+# in no repository: Authelia writes a password reset at the portal into it.
+# The password of Redis is the file of the Secret of Redis, named by the
+# environment: Authelia reads it there and keeps it out of every environment
+# of its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authelia
+  namespace: authelia
+spec:
+  strategy:
+    # The volume can be mounted by one pod only.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: authelia
+  template:
+    metadata:
+      labels:
+        app: authelia
+    spec:
+      # A Service of the namespace named `authelia` would otherwise put the
+      # variables of a service link into the environment, `AUTHELIA_PORT`
+      # among them, and Authelia reads every variable that begins with its
+      # name as a setting.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: authelia
+          image: authelia/authelia:4.39.28
+          ports:
+            - name: http
+              containerPort: 9091
+          command:
+            - authelia
+          args:
+            - --config=/secrets/authelia/configuration.yaml
+          env:
+            - name: AUTHELIA_SESSION_REDIS_PASSWORD_FILE
+              value: /secrets/redis/password
+          # Both probes ask the one endpoint that the process answers by itself.
+          # The endpoint of the state refuses a request that comes by an
+          # address: it looks for the domain of the session cookie in the URL.
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              # The check of a password is an Argon2 that takes the memory
+              # named in the hash of the user: 64 MiB with the hashes of
+              # the users, and the process on top of it. The hashes of
+              # 256 MiB took 315 MiB at the peak of a sign-in.
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /config
+            - name: configuration
+              mountPath: /secrets/authelia
+              readOnly: true
+            - name: redis
+              mountPath: /secrets/redis
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: authelia
+        - name: configuration
+          secret:
+            secretName: authelia-configuration
+        - name: redis
+          secret:
+            secretName: redis
+---
+# The portal, published by the Exposure below; reached by a port-forward as
+# well.
+apiVersion: v1
+kind: Service
+metadata:
+  name: authelia
+  namespace: authelia
+spec:
+  selector:
+    app: authelia
+  ports:
+    - name: http
+      port: 9091
+      targetPort: http
+---
+# The publication of the portal: HOMIE turns it into a route on the internal
+# entry point of Traefik and into records of DNS, for the LAN, under the
+# name of the public zone, which the DNS of the site answers with the
+# address of the LAN, by its split horizon. The certificate of the name is
+# the one of Let's Encrypt for the zone, in the store of Traefik. Outside,
+# the name still leads to the RPi4B, whose Traefik hands it over to the
+# entry point inside (the file `authelia.yaml` of its provider of files):
+# until the public address of the cluster is there, HOMIE makes no route
+# and no record outside.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: authelia
+  namespace: authelia
+spec:
+  serviceRef:
+    name: authelia
+    port: 9091
+  internal:
+    enabled: true
+    hostnames:
+      - auth.twistedminds.ru
+  external:
+    enabled: false
+    hostnames: []
