@@ -63,6 +63,33 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      # After a start of the node the DNS answers no name at once, while
+      # Authelia looks the names of Redis and of SMTP up at its start and
+      # exits on a failure. The container of initialization holds the pod
+      # back until both resolve, through the DNS of the pod itself; one check
+      # is cut off at five seconds and repeated after five more. The name of
+      # Redis is written in full: the nslookup of BusyBox asks every search
+      # domain of the pod and counts the NXDOMAIN of the others as a
+      # failure, so the short name never passes.
+      initContainers:
+        - name: wait-for-dns
+          image: rancher/mirrored-library-busybox:1.38.0
+          command:
+            - sh
+            - -ec
+          args:
+            - |
+              until timeout 5 nslookup redis.authelia.svc.cluster.local >/dev/null 2>&1 &&
+                    timeout 5 nslookup smtp.gmail.com >/dev/null 2>&1; do
+                echo "Waiting for DNS"
+                sleep 5
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
       containers:
         - name: authelia
           image: authelia/authelia:4.39.28
