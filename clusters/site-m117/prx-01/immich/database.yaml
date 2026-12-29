@@ -1,0 +1,66 @@
+# The database of Immich and the role that owns it. The operator creates both
+# and applies this manifest whenever it changes. The database is the owner's
+# alone, and the role is no superuser: Immich does what a superuser would
+# have done at its start against the extensions by the Database here, and
+# its backups of the database are off (docs/immich.md).
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich
+  namespace: postgres
+spec:
+  name: immich
+  owner: immich
+  cluster:
+    name: pg-01
+  # The database survives the removal of this resource.
+  databaseReclaimPolicy: retain
+  # The index of vectors needs pgvector and is installed after it; the
+  # search by place needs cube and earthdistance after it. The operator runs
+  # CREATE EXTENSION for each in this order, with no cascade.
+  extensions:
+    - name: vector
+    - name: vchord
+    - name: cube
+    - name: earthdistance
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: immich
+  namespace: postgres
+spec:
+  name: immich
+  cluster:
+    name: pg-01
+  login: true
+  # The role survives the removal of this resource.
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: immich-db
+---
+# The CA that signs the certificate of PostgreSQL: the certificate of the
+# Secret pg-01-server-ca, which the cluster pg-01 is told to sign with. A
+# public certificate, copied here because a Secret is not visible from
+# another namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: immich-pg-ca
+  namespace: immich
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIB6DCCAW6gAwIBAgIUNbsd2lJj+c+0X63Gkf4SLSoXO7kwCgYIKoZIzj0EAwMw
+    IzEOMAwGA1UEAwwFcGctMDExETAPBgNVBAsMCHBvc3RncmVzMB4XDTI2MTIyNTA1
+    MzcxMVoXDTM2MTIyMjA1MzcxMVowIzEOMAwGA1UEAwwFcGctMDExETAPBgNVBAsM
+    CHBvc3RncmVzMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEWgv1TD4gP9fw3f92hb4m
+    xplyBrnc9JKmDCORM1bXfWAc6e3ce39hWdbjHUR8Sugl0AIbi8+akjWnGaRZBCku
+    ydm1rjB5KhH04V9Hx40rVfLclCTvPm0qak4qV4Pwn8T8o2MwYTAdBgNVHQ4EFgQU
+    QdxBObCY25a35f2os+ASdF6TIoowHwYDVR0jBBgwFoAUQdxBObCY25a35f2os+AS
+    dF6TIoowDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0E
+    AwMDaAAwZQIweQknVKAkDdVtpFhLYia1e59W2x01AwQTc73a64knlrRCHyVjWgoq
+    RZ8oUyyqLy1PAjEAp+4ZZ6q/RWzT4WDU1TjdPjTVQN8RcQdpVh+GBAZUxtHCnNFd
+    qUSD59Ii7LTw4T25
+    -----END CERTIFICATE-----

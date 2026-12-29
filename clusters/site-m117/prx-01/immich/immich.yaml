@@ -1,0 +1,340 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: immich
+  annotations:
+    # Deleting the namespace deletes the volumes in it, whatever their
+    # own annotation says.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+# The library: the originals, the videos, the previews and the profiles,
+# everything of Immich that has no copy elsewhere, on the disk that keeps
+# it. local-path-provisioner enforces no quota on the volume and cannot
+# resize it: the size names the room of the disk, not a limit.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: library
+  namespace: immich
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: hdd
+  resources:
+    requests:
+      storage: 200Gi
+---
+# The cache of the server, on the fast disk: what Immich makes to serve a
+# preview faster and can make again. A volume of its own since the fourth
+# version, which refuses to start without one.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: server-cache
+  namespace: immich
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 5Gi
+---
+# The models of the machine learning, downloaded once and kept on the
+# fast disk, with what OpenVINO compiles from them for the GPU.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ml-cache
+  namespace: immich
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 10Gi
+---
+# The server of Immich: the interface, the uploads, and the jobs in the
+# background. Its configuration is the file of the ConfigMap `immich-config`
+# next to this file, mounted read-only; the secret of its client of OAuth
+# is the environment, from the Secret of the generator. PostgreSQL is
+# reached by its name inside the cluster, over TLS checked against the CA
+# of the instance: the driver of Node takes the CA from the store of trust
+# of the process, which is what the variable of the extra CA makes of it.
+# The Valkey is the one of the namespace. One slot of the GPU: the encode
+# and the decode with QSV.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-server
+  namespace: immich
+spec:
+  strategy:
+    # One slot of the GPU and one volume: the next pod starts when this
+    # one is gone.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-server
+  template:
+    metadata:
+      labels:
+        app: immich-server
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: immich-server
+          image: ghcr.io/immich-app/immich-server:v4.0.1
+          ports:
+            - name: http
+              containerPort: 2283
+          env:
+            - name: IMMICH_CONFIG_FILE
+              value: /etc/immich/immich-config.yaml
+            - name: DB_HOSTNAME
+              value: pg-01-rw.postgres.svc.cluster.local
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USERNAME
+              value: immich
+            - name: DB_DATABASE_NAME
+              value: immich
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db
+                  key: password
+            - name: DB_SSL_MODE
+              value: verify-full
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/pg-ca/ca.crt
+            - name: DB_VECTOR_EXTENSION
+              value: vectorchord
+            - name: REDIS_HOSTNAME
+              value: valkey
+            - name: REDIS_PORT
+              value: "6379"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: valkey
+                  key: password
+          # The secret of the client of OAuth, as the variable of its
+          # setting: over the file of the configuration.
+          envFrom:
+            - secretRef:
+                name: immich
+          readinessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+          # The first start makes the schema of the database and, after a
+          # change of version, migrates it: the checks of life begin once
+          # the server answers.
+          startupProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              gpu.intel.com/i915: 1
+              # The indexing of a library works on many files at once;
+              # the limit is where the node is protected, not a target.
+              memory: 3Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: library
+              mountPath: /data
+            - name: cache
+              mountPath: /cache
+            - name: config
+              mountPath: /etc/immich
+              readOnly: true
+            - name: pg-ca
+              mountPath: /etc/pg-ca
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: library
+          persistentVolumeClaim:
+            claimName: library
+        - name: cache
+          persistentVolumeClaim:
+            claimName: server-cache
+        - name: config
+          configMap:
+            name: immich-config
+        - name: pg-ca
+          configMap:
+            name: immich-pg-ca
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-server
+  namespace: immich
+spec:
+  selector:
+    app: immich-server
+  ports:
+    - name: http
+      port: 2283
+      targetPort: http
+---
+# The machine learning of Immich: the search by the meaning of a text and
+# the faces, on the GPU by OpenVINO. The server alone talks to it: its
+# Service is not published. The image carries the provider of OpenVINO
+# with the same version as the server, and the models are kept on the
+# volume of the cache. One worker, one slot of the GPU.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-machine-learning
+  namespace: immich
+spec:
+  strategy:
+    # One slot of the GPU and one volume: the next pod starts when this
+    # one is gone.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-machine-learning
+  template:
+    metadata:
+      labels:
+        app: immich-machine-learning
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        # The runtime of OpenVINO gives the GPU to a process that is not
+        # root only when the group `render` of the node, 992, is among its
+        # groups: without it no platform of OpenCL is found, and the
+        # provider falls back to the processor without a word. The nodes
+        # of the devices alone are not enough.
+        supplementalGroups:
+          - 992
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: immich-machine-learning
+          image: ghcr.io/immich-app/immich-machine-learning:v4.0.1-openvino
+          ports:
+            - name: http
+              containerPort: 3003
+          env:
+            # A model no job asked for in five minutes leaves the memory of
+            # the GPU; the next job loads it from the cache.
+            - name: MACHINE_LEARNING_MODEL_TTL
+              value: "300"
+            - name: MACHINE_LEARNING_WORKERS
+              value: "1"
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              gpu.intel.com/i915: 1
+              # OpenVINO takes more memory than the processor alone, and
+              # the jobs of one upload load three models at once: with two
+              # GiB the fourth model killed the container. The limit is
+              # where the node is protected, not a target.
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: ml-cache
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-machine-learning
+  namespace: immich
+spec:
+  selector:
+    app: immich-machine-learning
+  ports:
+    - name: http
+      port: 3003
+      targetPort: http
+---
+# The publication of Immich: HOMIE turns it into a route on the internal
+# entry point of Traefik and into records of DNS, under the name of the
+# public zone and under the name of the zone of the site. The certificate
+# of the public name is the one of Let's Encrypt for the zone; the one of
+# the zone of the site is the certificate by default. Outside, HOMIE makes
+# no route and no record: the names lead to the RPi4B, which has no route
+# of its own for them, and the sign-in of Immich is its own.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: immich
+  namespace: immich
+spec:
+  serviceRef:
+    name: immich-server
+    port: 2283
+  internal:
+    enabled: true
+    hostnames:
+      - photo.del.home
+      - photo.twistedminds.ru
+  external:
+    enabled: false
+    hostnames: []

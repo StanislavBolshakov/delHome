@@ -1,0 +1,39 @@
+# The configuration of Immich as a file, read by the server at its start
+# and mounted from a ConfigMap: a hash in its name rolls the pod whenever
+# this file changes. What a file sets is locked at the interface of the
+# web, with a note that it comes from a file; everything else is edited
+# there, in the database. The secret of the client of OAuth is not here:
+# it is the environment of the server, over the file.
+backup:
+  database:
+    # The backups of the database of Immich are off: they need a superuser,
+    # and the role of Immich is none.
+    enabled: false
+ffmpeg:
+  # The encode and the decode on the GPU of the node, through the slot the
+  # server takes.
+  accel: qsv
+job:
+  videoConversion:
+    concurrency: 1
+machineLearning:
+  facialRecognition:
+    # The compact model to begin with.
+    modelName: buffalo_s
+oauth:
+  enabled: true
+  issuerUrl: https://auth.twistedminds.ru
+  clientId: immich
+  # The page of the sign-in of Immich keeps its form: the way in when the
+  # portal is out.
+  autoLaunch: false
+  # Only an account that exists signs in by the portal: the administrator
+  # makes an account with the address of the user at the portal, and the
+  # sign-in by the portal attaches to it.
+  autoRegister: false
+  scope: openid email profile
+  tokenEndpointAuthMethod: client_secret_post
+server:
+  externalDomain: https://photo.twistedminds.ru
+passwordLogin:
+  enabled: true

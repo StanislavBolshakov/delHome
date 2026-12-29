@@ -1,0 +1,115 @@
+# The queue of the jobs in the background of Immich, and what the workers
+# keep between two runs of a job. The log of the writes is on the volume,
+# so a restart of Valkey loses no job. local-path-provisioner enforces no
+# quota on the volume and cannot resize it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: valkey
+  namespace: immich
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: hdd
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Valkey is to Immich what the Redis of Authelia is to Authelia: a
+# database in memory with a password, cut off from everything but the
+# namespace. The password is the file of the Secret of Valkey, named by the
+# environment: it reaches the process by a variable, never by a file of
+# the manifest. No eviction: a job that does not fit in the memory is an
+# error to see, not a job to drop.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  namespace: immich
+spec:
+  strategy:
+    # The volume can be mounted by one pod only.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: valkey
+  template:
+    metadata:
+      labels:
+        app: valkey
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          image: valkey/valkey:9.2.2-alpine
+          ports:
+            - name: redis
+              containerPort: 6379
+          command:
+            - sh
+            - -ec
+          args:
+            - |
+              exec valkey-server --requirepass "$REDIS_PASSWORD" --appendonly yes \
+                   --maxmemory 256mb --maxmemory-policy noeviction
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: valkey
+                  key: password
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -ec
+                - REDISCLI_AUTH="$REDIS_PASSWORD" valkey-cli ping | grep -q PONG
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -ec
+                - REDISCLI_AUTH="$REDIS_PASSWORD" valkey-cli ping | grep -q PONG
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              # The memory Valkey may take is what it is told above, with
+              # the process on top of it.
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: valkey
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  namespace: immich
+spec:
+  selector:
+    app: valkey
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

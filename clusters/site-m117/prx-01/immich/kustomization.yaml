@@ -1,0 +1,59 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - immich.yaml
+  - valkey.yaml
+  - database.yaml
+# The secret of the client of OAuth and the two passwords come from files
+# of lines that Flux decrypts; the hash in the name of each Secret restarts
+# the pods whenever a value changes. The password of the role on PostgreSQL
+# is a Secret that keeps its name, in the namespace of the instance, with
+# the label that makes the operator apply a change of it; the operator
+# wants the name of the role in it as well, under `username`. The password
+# in it is the one the server reads, copied by the replacement below.
+secretGenerator:
+  - name: immich
+    namespace: immich
+    envs:
+      - immich.sops.env
+  - name: valkey
+    namespace: immich
+    envs:
+      - valkey.sops.env
+  - name: immich-db
+    namespace: immich
+    envs:
+      - immich-db.sops.env
+  - name: immich-db
+    namespace: postgres
+    type: kubernetes.io/basic-auth
+    options:
+      disableNameSuffixHash: true
+      # Tells the operator of PostgreSQL to set the password of the role
+      # whenever this Secret changes.
+      labels:
+        cnpg.io/reload: "true"
+    literals:
+      - username=immich
+replacements:
+  - source:
+      kind: Secret
+      name: immich-db
+      namespace: immich
+      fieldPath: data.password
+    targets:
+      - select:
+          kind: Secret
+          name: immich-db
+          namespace: postgres
+        fieldPaths:
+          - data.password
+        options:
+          create: true
+# The hash in the name of the ConfigMap restarts the server whenever the
+# configuration changes: Immich reads its file at its start alone.
+configMapGenerator:
+  - name: immich-config
+    namespace: immich
+    files:
+      - immich-config.yaml

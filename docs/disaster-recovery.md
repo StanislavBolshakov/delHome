@@ -133,6 +133,15 @@ A database is not recovered by copying its directory, and not onto hardware
 of another architecture. It needs a logical dump, taken while it runs, and a
 restore from that dump. Nothing in this repository takes one.
 
+The library of Immich is the volume `immich/library`: the originals, the
+videos, the previews and the profiles, the only copy of all of it. Its
+database on `pg-01` holds the users, the albums, the metadata and the
+vectors; the files and the database go together, and the role of Immich is
+no superuser, so its own backups of the database are off. The cache of the
+server and the models of the machine learning are made again when lost.
+The administrator `admin` of Immich is local, and its password is in
+`~/.secrets/immich/admin_password` on the workstation and nowhere else.
+
 ## etcd snapshots
 
 k3s writes snapshots of etcd to `/var/lib/rancher/k3s/server/db/snapshots` on

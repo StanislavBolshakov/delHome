@@ -10,8 +10,10 @@ metadata:
 # of the release of the plugin, with the number of the slots and the
 # requests of the task; the plugin runs as nobody, with the tree of devices
 # of the node read through a prefix. The kubelet makes the device nodes in
-# a container as the user of the container, so a consumer needs no group of
-# the node.
+# a container as the user of the container, so a consumer needs no group
+# of the node for the media runtime; the runtime of OpenVINO wants the
+# group `render` of the node, 992, among the groups of the process all the
+# same.
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
