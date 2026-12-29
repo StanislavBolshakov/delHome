@@ -140,8 +140,10 @@ spec:
               memory: 256Mi
             limits:
               gpu.intel.com/i915: 1
-              # The limit is where the node is protected, not a target.
-              memory: 2Gi
+              # The limit is where the node is protected, not a target:
+              # four transcodes of 4K at once take 2 GiB, the directory
+              # of transcoding in the memory among it.
+              memory: 4Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
