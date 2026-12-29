@@ -43,12 +43,13 @@ its password. They can be changed in the interface.
 
 ## The settings
 
-Kept by Ferrofin on its volume and set through its interface: Quick Sync
-Video for the decoding and the encoding, the codecs of the hardware
-decoding the GPU of the node has (H.264, HEVC, VC-1, MPEG-2, VP9 and
-AV1; AV1 it cannot encode), the throttling of a transcoding, the encoding
-in HEVC off, the three libraries. If the volume is ever new, they are set
-again there.
+Kept by Ferrofin on its volume and set through its interface: the name
+of the server as the clients show it, `delHome` (with none set, they
+show the name of the pod), Quick Sync Video for the decoding and the
+encoding, the codecs of the hardware decoding the GPU of the node has
+(H.264, HEVC, VC-1, MPEG-2, VP9 and AV1; AV1 it cannot encode), the
+throttling of a transcoding, the encoding in HEVC off, the three
+libraries. If the volume is ever new, they are set again there.
 
 ## The first start
 
