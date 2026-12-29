@@ -10,7 +10,7 @@ metadata:
 ---
 # What the controller may do, and nothing else. No Secret, no Pod, no exec,
 # no other CRD. Cluster-wide: the routes of Traefik live in the namespace
-# of their Exposure.
+# of their Exposure, and so do the endpoints the active check reads.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -31,9 +31,17 @@ rules:
   - apiGroups: ["traefik.io"]
     resources: ["ingressroutes"]
     verbs: ["get", "list", "watch", "create", "patch", "delete"]
+  - apiGroups: ["traefik.io"]
+    resources: ["ingressroutetcps"]
+    verbs: ["get", "list", "watch", "create", "patch", "delete"]
   - apiGroups: [""]
     resources: ["services"]
     verbs: ["get", "list", "watch"]
+  # The endpoints of the Service behind a TCP route: the active check reads
+  # them, and writes nothing.
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list"]
   - apiGroups: ["events.k8s.io"]
     resources: ["events"]
     verbs: ["create", "patch"]
@@ -80,7 +88,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homie
-          image: ghcr.io/stanislavbolshakov/homie:0.1.3@sha256:cb2b92016bdd93179557eded9a67596f9907cdb0d8bc3c0caf8346b1352cd8f5
+          image: ghcr.io/stanislavbolshakov/homie:0.1.5@sha256:9a915334a0e02ee6a71db1f6fca5b32663e07a1e143a8c7bd5d57662ec83f283
           args: ["--config", "/etc/homie/config.yaml"]
           # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
           # their own.

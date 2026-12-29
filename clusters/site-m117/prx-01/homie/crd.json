@@ -42,14 +42,14 @@
               "spec": {
                 "properties": {
                   "address": {
-                    "description": "An address the names resolve to, in the cluster or out of it: DNS\nrecords only, no Service to look for, no route. IPv4 or IPv6. Exactly\none of `serviceRef`, `address` and `addresses`; `external` stays off\nwith it.",
+                    "description": "An address the names resolve to, in the cluster or out of it: DNS\nrecords only, no Service to look for, no route. IPv4 or IPv6. Exactly\none of `serviceRef`, `address`, `addresses` and `routes`; `external`\nstays off with it.",
                     "format": "ip",
                     "maxLength": 45,
                     "nullable": true,
                     "type": "string"
                   },
                   "addresses": {
-                    "description": "Several addresses the names resolve to, each as `address`: an `A`\nrecord for every IPv4 address of the list and an `AAAA` record for\nevery IPv6 one, at each hostname of the publication. Unique, at most\n32. Exactly one of `serviceRef`, `address` and `addresses`; `external`\nstays off with it.",
+                    "description": "Several addresses the names resolve to, each as `address`: an `A`\nrecord for every IPv4 address of the list and an `AAAA` record for\nevery IPv6 one, at each hostname of the publication. Unique, at most\n32. Exactly one of `serviceRef`, `address`, `addresses` and `routes`;\n`external` stays off with it.",
                     "items": {
                       "description": "An address as it is written in the spec: an IPv4 or an IPv6 address, and\nnothing else: no prefix, no zone, no port.\n\nThe schema says `format: ip`, which the API server does not check: a\nrule of the CRD does, with `isIP`. [`to_model`](crate::api::to_model)\nparses the address all the same, and an Exposure whose address is not one\nis refused there, in its conditions.",
                       "format": "ip",
@@ -118,8 +118,77 @@
                     },
                     "type": "object"
                   },
+                  "routes": {
+                    "description": "Several routes, one per port: HTTPS and TCP, each behind its own\nService. Unique by `name`, at most 32, and no two on one port. Exactly\none of `serviceRef`, `address`, `addresses` and `routes`.",
+                    "items": {
+                      "description": "One route of `spec.routes`: a port of the names, and the Service behind\nit.",
+                      "properties": {
+                        "name": {
+                          "description": "The name of the route, a DNS label. It names the objects of the route\nand its line in the status.",
+                          "maxLength": 63,
+                          "minLength": 1,
+                          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                          "type": "string"
+                        },
+                        "port": {
+                          "description": "The port the clients connect to, on the address the names resolve to.",
+                          "format": "int32",
+                          "maximum": 65535.0,
+                          "minimum": 1.0,
+                          "type": "integer"
+                        },
+                        "protocol": {
+                          "description": "`HTTPS` or `TCP`.",
+                          "enum": [
+                            "HTTPS",
+                            "TCP"
+                          ],
+                          "type": "string"
+                        },
+                        "serviceRef": {
+                          "description": "The Service behind the route.",
+                          "properties": {
+                            "name": {
+                              "description": "Name of a Service of the namespace of the Exposure.",
+                              "maxLength": 63,
+                              "minLength": 1,
+                              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                              "type": "string"
+                            },
+                            "port": {
+                              "description": "`spec.ports[].port` of the Service, not `targetPort`.",
+                              "format": "int32",
+                              "maximum": 65535.0,
+                              "minimum": 1.0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "port"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "port",
+                        "protocol",
+                        "serviceRef"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 32,
+                    "minItems": 1,
+                    "nullable": true,
+                    "type": "array",
+                    "x-kubernetes-list-map-keys": [
+                      "name"
+                    ],
+                    "x-kubernetes-list-type": "map"
+                  },
                   "serviceRef": {
-                    "description": "The Service to publish. Exactly one of `serviceRef`, `address` and\n`addresses`.",
+                    "description": "The Service to publish over HTTPS. Exactly one of `serviceRef`,\n`address`, `addresses` and `routes`.",
                     "nullable": true,
                     "properties": {
                       "name": {
@@ -230,6 +299,58 @@
                       "type": "object"
                     },
                     "type": "array"
+                  },
+                  "routes": {
+                    "description": "One line per route of `spec.routes`, in the order of the spec. Empty\nfor every other Exposure.",
+                    "items": {
+                      "description": "One route of `spec.routes`: whether it is delivered, and why.",
+                      "properties": {
+                        "message": {
+                          "description": "What was found.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The name of the route, as in the spec.",
+                          "type": "string"
+                        },
+                        "port": {
+                          "description": "The port of the route, as in the spec.",
+                          "format": "int32",
+                          "type": "integer"
+                        },
+                        "protocol": {
+                          "description": "`HTTPS` or `TCP`, as in the spec.",
+                          "enum": [
+                            "HTTPS",
+                            "TCP"
+                          ],
+                          "type": "string"
+                        },
+                        "ready": {
+                          "description": "Whether the route is delivered.",
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "description": "The reason. A fixed set, the reasons of the conditions.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "name",
+                        "port",
+                        "protocol",
+                        "ready",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 32,
+                    "type": "array",
+                    "x-kubernetes-list-map-keys": [
+                      "name"
+                    ],
+                    "x-kubernetes-list-type": "map"
                   }
                 },
                 "type": "object"
@@ -252,9 +373,14 @@
                 "rule": "(!has(self.spec.internal) || !self.spec.internal.enabled || (has(self.spec.internal.hostnames) && self.spec.internal.hostnames.size() >= 1)) && (!has(self.spec.external) || !self.spec.external.enabled || (has(self.spec.external.hostnames) && self.spec.external.hostnames.size() >= 1))"
               },
               {
-                "message": "exactly one of spec.serviceRef, spec.address and spec.addresses is required",
+                "message": "exactly one of spec.serviceRef, spec.address, spec.addresses and spec.routes is required",
                 "reason": "FieldValueRequired",
-                "rule": "(has(self.spec.serviceRef) ? 1 : 0) + (has(self.spec.address) ? 1 : 0) + (has(self.spec.addresses) ? 1 : 0) == 1"
+                "rule": "(has(self.spec.serviceRef) ? 1 : 0) + (has(self.spec.address) ? 1 : 0) + (has(self.spec.addresses) ? 1 : 0) + (has(self.spec.routes) ? 1 : 0) == 1"
+              },
+              {
+                "message": "no two routes of spec.routes share a port",
+                "reason": "FieldValueInvalid",
+                "rule": "!has(self.spec.routes) || self.spec.routes.all(a, self.spec.routes.all(b, a.name == b.name || a.port != b.port))"
               },
               {
                 "message": "an Exposure with spec.address or spec.addresses publishes inside only: the external publication is not allowed with it",
