@@ -47,6 +47,8 @@ spec:
     # One entry point per publication, each behind a Service of its own and
     # its own address: `private` inside, `public` outside. HOMIE writes its
     # routes against these two names. Port 80 of both redirects to HTTPS.
+    # A third entry point, `ssh`, carries the port 22 inside for the routes
+    # over TCP, with no TLS of its own: HOMIE names it for that port.
     # A header whose name is an alias of another, `X_Auth_User` for
     # `X-Auth-User`, is dropped on every entry point: a backend that names
     # its variables after headers would read it as the header Traefik manages.
@@ -101,6 +103,15 @@ spec:
           aliasHeadersStrategy: delete
           tls:
             enabled: true
+      # The port 22 inside, for the routes over TCP: the connection passes
+      # to its Service as it is, and the protocol behind it is the service's
+      # own, SSH or another.
+      ssh:
+        port: 8445
+        exposedPort: 22
+        protocol: TCP
+        expose:
+          internal: true
       metrics:
         enabled: false
     metrics:

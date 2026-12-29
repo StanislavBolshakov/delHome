@@ -11,6 +11,13 @@ routes:
     # The default certificate of Traefik is the one of the internal names.
     internal: { default: true }
     external: { resolver: letsencrypt }
+  # The routes over TCP, inside alone: one entry point of Traefik per port,
+  # which the values of Traefik expose on the address inside (../traefik/).
+  # A route over TCP passes the connection on with no TLS of its own.
+  tcp:
+    internal:
+      - { port: 22, entryPoint: ssh }
+    external: []
 
 # A record is asked for again a minute after it was written.
 dns:
