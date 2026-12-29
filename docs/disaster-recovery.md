@@ -142,11 +142,6 @@ server and the models of the machine learning are made again when lost.
 The administrator `admin` of Immich is local, and its password is in
 `~/.secrets/immich/admin_password` on the workstation and nowhere else.
 
-The library of Jellyfin is the volume `jellyfin/media` on the tier `video`,
-one disk. Everything of Jellyfin that is learned by hand, the accounts and
-the settings among it, is the volume `jellyfin/config`; the passwords of its
-two accounts are in `~/.secrets/jellyfin/` on the workstation.
-
 ## etcd snapshots
 
 k3s writes snapshots of etcd to `/var/lib/rancher/k3s/server/db/snapshots` on

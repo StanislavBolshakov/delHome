@@ -9,7 +9,7 @@
   "automerge": false,
   "platformAutomerge": false,
   "kubernetes": {
-    "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|jellyfin|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"]
+    "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"]
   },
   "packageRules": [
     {
@@ -63,7 +63,7 @@
     {
       "description": "A version that the kubernetes manager does not read - a chart, an image under another name - under a comment that names its source",
       "customType": "regex",
-      "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|jellyfin|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"],
+      "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n(?:\\s+#.*\\n)*\\s+[\\w.-]+: [\\w.-]+(?:/[\\w.-]+)*:(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n",
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n(?:\\s+#.*\\n)*\\s+[\\w.-]+: (?<currentValue>[^\\s:]+)\\n"
