@@ -1,0 +1,214 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: jellyfin
+  annotations:
+    # Deleting the namespace deletes the volumes in it, whatever their
+    # own annotation says.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+# The configuration of Jellyfin with its SQLite, and the metadata of the
+# library, on the fast disk: everything the service learned by hand.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config
+  namespace: jellyfin
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 10Gi
+---
+# What Jellyfin keeps to serve faster: the images of the library and the
+# segments of the streams, made again when lost.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cache
+  namespace: jellyfin
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 5Gi
+---
+# The library: the films, the series and the music, on the disk of video
+# of the node, one disk, brought in again from elsewhere when it fails.
+# local-path-provisioner enforces no quota on the volume and cannot
+# resize it: the size names the room of the disk, not a limit.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media
+  namespace: jellyfin
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: video
+  resources:
+    requests:
+      storage: 1Ti
+---
+# Jellyfin: the media library, with its own database in SQLite and its
+# own accounts. The library is mounted read-only: nothing of the service
+# writes there. The files of a transcoding go to a directory in the
+# memory of the node, over the place where Jellyfin puts them by default,
+# under its cache, so no setting names it; a long transcoding that fills
+# it is cut off, and the directory can be moved to a disk by changing the
+# mount alone. One slot of the GPU: the encoding and the decoding with
+# Quick Sync Video, set in the dashboard of Jellyfin and kept on the
+# volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  strategy:
+    # One slot of the GPU and the volumes: the next pod starts when this
+    # one is gone.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: jellyfin
+  template:
+    metadata:
+      labels:
+        app: jellyfin
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The three places of the library, made once and kept on the
+        # volume: the files are brought in by hand under them.
+        - name: library-dirs
+          image: rancher/mirrored-library-busybox:1.38.0
+          command:
+            - sh
+            - -ec
+            - |
+              mkdir -p /media/movies /media/shows /media/music
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: media
+              mountPath: /media
+      containers:
+        - name: jellyfin
+          image: jellyfin/jellyfin:12.4
+          ports:
+            - name: http
+              containerPort: 8096
+          env:
+            # The name the clients are told to come back to.
+            - name: JELLYFIN_PublishedServerUrl
+              value: https://video.twistedminds.ru
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              gpu.intel.com/i915: 1
+              # The limit is where the node is protected, not a target.
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cache
+              mountPath: /cache
+            - name: media
+              mountPath: /media
+              readOnly: true
+            - name: transcodes
+              mountPath: /cache/transcodes
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: config
+        - name: cache
+          persistentVolumeClaim:
+            claimName: cache
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+        - name: transcodes
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  selector:
+    app: jellyfin
+  ports:
+    - name: http
+      port: 8096
+      targetPort: http
+---
+# The publication of Jellyfin: HOMIE turns it into a route on the internal
+# entry point of Traefik and into records of DNS, under the name of the
+# public zone and under the name of the zone of the site, with the
+# certificates of those zones. The streams and the socket of the web go
+# through the same route. Outside, HOMIE makes no route and no record.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  serviceRef:
+    name: jellyfin
+    port: 8096
+  internal:
+    enabled: true
+    hostnames:
+      - video.del.home
+      - video.twistedminds.ru
+  external:
+    enabled: false
+    hostnames: []

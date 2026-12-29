@@ -65,10 +65,10 @@ hand, and the kubeconfig goes to the workstation.
 ## Volumes
 
 A volume is a directory on a disk of the node:
-`/data/<tier>/pv/<volume-name>_<namespace>_<claim-name>`, with `<tier>` `nvme`
-or `hdd`. Both classes reclaim with `Retain`: deleting a claim releases the
-volume object and leaves the directory as it is. Nothing in this repository
-copies that directory anywhere.
+`/data/<tier>/pv/<volume-name>_<namespace>_<claim-name>`, with `<tier>` `nvme`,
+`hdd` or `video`. The three classes reclaim with `Retain`: deleting a claim
+releases the volume object and leaves the directory as it is. Nothing in this
+repository copies that directory anywhere.
 
 Volume objects are created at runtime, so they are not in Git. Export them
 while they exist and keep the export outside the repository, because it names
@@ -141,6 +141,11 @@ no superuser, so its own backups of the database are off. The cache of the
 server and the models of the machine learning are made again when lost.
 The administrator `admin` of Immich is local, and its password is in
 `~/.secrets/immich/admin_password` on the workstation and nowhere else.
+
+The library of Jellyfin is the volume `jellyfin/media` on the tier `video`,
+one disk. Everything of Jellyfin that is learned by hand, the accounts and
+the settings among it, is the volume `jellyfin/config`; the passwords of its
+two accounts are in `~/.secrets/jellyfin/` on the workstation.
 
 ## etcd snapshots
 

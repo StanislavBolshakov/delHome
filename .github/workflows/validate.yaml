@@ -95,6 +95,8 @@ jobs:
             clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
           validate immich clusters/site-m117/prx-01/immich \
             clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
+          validate jellyfin clusters/site-m117/prx-01/jellyfin \
+            clusters/site-m117/prx-01/sync.yaml -skip Exposure
           validate metallb clusters/site-m117/prx-01/metallb \
             clusters/site-m117/prx-01/sync.yaml
           validate traefik clusters/site-m117/prx-01/traefik \
