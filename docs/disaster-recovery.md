@@ -142,6 +142,16 @@ server and the models of the machine learning are made again when lost.
 The administrator `admin` of Immich is local, and its password is in
 `~/.secrets/immich/admin_password` on the workstation and nowhere else.
 
+The library of Ferrofin is the volume `ferrofin/media` on the tier `video`,
+one disk: the volume the media server before it had, which the claim takes
+by its name. On a cluster that is new no such volume is there, and the
+claim is made without the name (`ferrofin/ferrofin.yaml`). Everything of
+Ferrofin that is learned by hand, the accounts, the libraries and the
+settings among it, is the volume `ferrofin/config`. The password of its
+administrator is in the repository, encrypted, and seeds the first start
+of a new volume alone; the two passwords are in `~/.secrets/ferrofin/` on
+the workstation.
+
 ## etcd snapshots
 
 k3s writes snapshots of etcd to `/var/lib/rancher/k3s/server/db/snapshots` on

@@ -1,0 +1,179 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ferrofin
+  annotations:
+    # Deleting the namespace deletes the volumes in it, whatever their
+    # own annotation says.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+# Everything Ferrofin keeps, on the fast disk: its configuration, the
+# database in SQLite, the accounts, the metadata of the library and the
+# images of the trickplay, learned by hand or made once and kept. Under
+# its cache, on the same volume, the segments of the streams of a
+# transcoding: on a disk, not in the memory of the node, so a long
+# transcoding costs the disk alone.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config
+  namespace: ferrofin
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 10Gi
+---
+# The library: the films, the series and the music, on the disk of video
+# of the node, one disk, brought in again from elsewhere when it fails.
+# local-path-provisioner enforces no quota on the volume and cannot
+# resize it: the size names the room of the disk, not a limit. The volume
+# is the one the media server before it had: a claim that names a volume
+# takes that one and no other. On a cluster that is new no such volume is
+# there, and the claim is made without the name.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media
+  namespace: ferrofin
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  volumeName: pvc-c6af31ec-61d3-4ff6-9d3b-356bd3097fae
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: video
+  resources:
+    requests:
+      storage: 1Ti
+---
+# The chart of Ferrofin, an artifact of OCI in the registry of GitHub, as
+# the chart of Traefik is.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: ferrofin
+  namespace: flux-system
+spec:
+  interval: 1h0m
+  type: oci
+  url: oci://ghcr.io/mangoleaf/ferrofin/charts
+---
+# Ferrofin: the media server, the API of Jellyfin written anew in Rust,
+# which the clients of Jellyfin take as it is, the one of webOS among
+# them. One replica, for the database in SQLite has one writer, and one
+# pod at a time, for the volumes are mounted once and the slot of the GPU
+# is one. The image is the one of the chart, and its version is the
+# version of the chart. The library is mounted read-only: nothing of the
+# service writes there. One slot of the GPU: the decoding and the
+# encoding with Quick Sync Video, chosen in the dashboard of Ferrofin and
+# kept on its volume. The limit of the memory is where the node is
+# protected, not a target: one transcoding of 2160p takes 230 MiB of it,
+# in the buffers of the driver of the GPU and in ffmpeg, and comes near
+# the limit with the cache of pages of its segments, which the kernel
+# drops when asked.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ferrofin
+  namespace: ferrofin
+spec:
+  interval: 1h0m
+  chart:
+    spec:
+      chart: ferrofin
+      sourceRef:
+        kind: HelmRepository
+        name: ferrofin
+        namespace: flux-system
+      # renovate: datasource=docker depName=ghcr.io/mangoleaf/ferrofin/charts/ferrofin
+      version: 1.6.3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # One pod at a time: the next one starts when this one is gone.
+    strategy:
+      type: Recreate
+    serviceAccount:
+      # The server asks nothing of the cluster: no token in the pod.
+      automount: false
+    # The image names its user by name, which the node cannot check
+    # against the root: the number is written here instead.
+    podSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    persistence:
+      config:
+        # The volume above, declared here and not made by the chart: it
+        # outlives the release.
+        existingClaim: config
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        gpu.intel.com/i915: 1
+        memory: 1Gi
+    volumes:
+      - name: media
+        persistentVolumeClaim:
+          claimName: media
+          readOnly: true
+      - name: tmp
+        emptyDir: {}
+    volumeMounts:
+      - name: media
+        mountPath: /media
+        readOnly: true
+      - name: tmp
+        mountPath: /tmp
+    ferrofin:
+      config:
+        # The name the clients are told to come back to.
+        FERROFIN_PUBLISHED_URL: https://video.twistedminds.ru
+      envFrom:
+        # The password of the administrator, for the first start alone.
+        - secretRef:
+            name: ferrofin
+---
+# The publication of Ferrofin: HOMIE turns it into a route on the internal
+# entry point of Traefik and into records of DNS, under the name of the
+# public zone and under the name of the zone of the site, with the
+# certificates of those zones. The streams and the socket of the web go
+# through the same route. Outside, HOMIE makes no route and no record.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: ferrofin
+  namespace: ferrofin
+spec:
+  serviceRef:
+    name: ferrofin
+    port: 8096
+  internal:
+    enabled: true
+    hostnames:
+      - video.del.home
+      - video.twistedminds.ru
+  external:
+    enabled: false
+    hostnames: []

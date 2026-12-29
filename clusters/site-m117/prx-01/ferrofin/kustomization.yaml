@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ferrofin.yaml
+# The password of the administrator comes from a file of lines that Flux
+# decrypts. It is read by the first start alone, when the database is
+# new, and never after: an account that exists keeps its password. The
+# Secret keeps its name: the HelmRelease names it where it gives Ferrofin
+# its environment.
+secretGenerator:
+  - name: ferrofin
+    namespace: ferrofin
+    envs:
+      - ferrofin.sops.env
+    options:
+      disableNameSuffixHash: true
