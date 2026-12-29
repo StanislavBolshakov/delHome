@@ -122,8 +122,9 @@ spec:
           configMap:
             name: forgejo-pg-ca
 ---
-# The web interface and the API, published by the Exposure below. Git over
-# SSH is reached through a port-forward alone.
+# The web interface and the API, and the SSH server built into Forgejo: the
+# Exposure below publishes both under the name of the site, over HTTPS on
+# 443 and over TCP on 22.
 apiVersion: v1
 kind: Service
 metadata:
@@ -150,14 +151,17 @@ spec:
       port: 22
       targetPort: ssh
 ---
-# The publication of Forgejo: HOMIE turns it into a route on the internal
-# entry point of Traefik and into records of DNS, for the LAN. Under two
-# names: the one of the public zone, which the DNS of the site answers
-# with the address of the LAN, by its split horizon, and the one of the
-# zone of the site. Forgejo has one name alone, the first (forgejo.env);
-# the other leads to it by a redirection, a middleware of the entry point
-# inside (../traefik/site.yaml), before the route of HOMIE, which serves
-# both names, is asked: HOMIE suffers no route but its own on a name it
+# The publication of Forgejo: HOMIE turns it into routes on the entry
+# points inside of Traefik and into records of DNS, for the LAN. Two routes
+# under the names, each behind its Service: the web interface over HTTPS on
+# the entry point `private`, and SSH over TCP on the entry point `ssh`, the
+# one the configuration of HOMIE names for the port 22. Under two names: the
+# one of the public zone, which the DNS of the site answers with the address
+# of the LAN, by its split horizon, and the one of the zone of the site.
+# Forgejo has one name alone, the first (forgejo.env); the other leads to
+# it by a redirection, a middleware of the entry point inside
+# (../traefik/site.yaml), before the route of HOMIE, which serves both
+# names, is asked: HOMIE suffers no route but its own on a name it
 # publishes. Outside, the name of the public zone leads to the public
 # address once there is one: until then HOMIE makes no route and no record
 # outside.
@@ -167,9 +171,19 @@ metadata:
   name: forgejo
   namespace: git
 spec:
-  serviceRef:
-    name: forgejo
-    port: 3000
+  routes:
+    - name: web
+      protocol: HTTPS
+      port: 443
+      serviceRef:
+        name: forgejo
+        port: 3000
+    - name: ssh
+      protocol: TCP
+      port: 22
+      serviceRef:
+        name: forgejo-ssh
+        port: 22
   internal:
     enabled: true
     hostnames:

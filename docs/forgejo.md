@@ -34,3 +34,17 @@ rest of the sign-in is in `forgejo.env`.
 Forgejo has one name, `git.twistedminds.ru`: its links and the address of
 the call back of the sign-in are built from it. The name of the zone of the
 site, `git.del.home`, leads to it by a redirection.
+
+## Git over SSH
+
+The SSH server built into Forgejo answers under the same name, on the port
+22, inside the LAN alone:
+
+```sh
+git clone git@git.twistedminds.ru:<owner>/<repository>.git
+```
+
+The key goes into the settings of the account, under SSH / GPG keys. The
+connection passes through Traefik as it is: the route over TCP has no TLS
+of its own, and the server of Forgejo proves itself by its host key, which
+the volume keeps.
