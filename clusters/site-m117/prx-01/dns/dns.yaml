@@ -1,0 +1,24 @@
+# The records of the DNS of the site that name no Service of the cluster:
+# a machine of the network, by its address. HOMIE writes them where it
+# writes the names of the services, in CoreDNS and in the DNS of MikroTik,
+# and makes no route for them. Nothing of them goes outside.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dns
+---
+# The machine of development, by its address of the network of the site.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: dev-01
+  namespace: dns
+spec:
+  address: 172.16.116.2
+  internal:
+    enabled: true
+    hostnames:
+      - dev-01.del.home
+  external:
+    enabled: false
+    hostnames: []
