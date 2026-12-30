@@ -72,11 +72,13 @@ its dashboard.
 
 ## The accounts
 
-`admin` and `delirium`, local. Their passwords are in
-`~/.secrets/ferrofin/` on the workstation; the one of the administrator
-is in the Secret `ferrofin` as well, encrypted in the repository, and
-seeds the first start of a new volume alone: an account that exists keeps
-its password. They can be changed in the interface.
+`delirium`, the administrator and the one account, local. Its password is
+in `~/.secrets/ferrofin/delirium_password` on the workstation and in the
+Secret `ferrofin`, encrypted in the repository, which seeds the first
+start of a new volume alone: an account that exists keeps its password.
+`FERROFIN_ADMIN_USER` names the account that start makes. The password
+can be changed in the interface; the Secret and the workstation follow,
+or a volume that is new gets the one before.
 
 ## The settings
 

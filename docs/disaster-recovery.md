@@ -148,9 +148,9 @@ by its name. On a cluster that is new no such volume is there, and the
 claim is made without the name (`ferrofin/ferrofin.yaml`). Everything of
 Ferrofin that is learned by hand, the accounts, the libraries and the
 settings among it, is the volume `ferrofin/config`. The password of its
-administrator is in the repository, encrypted, and seeds the first start
-of a new volume alone; the two passwords are in `~/.secrets/ferrofin/` on
-the workstation.
+administrator, `delirium`, is in the repository, encrypted, and seeds the
+first start of a new volume alone; it is in `~/.secrets/ferrofin/` on the
+workstation as well.
 
 ## etcd snapshots
 

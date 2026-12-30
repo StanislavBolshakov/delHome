@@ -160,6 +160,10 @@ spec:
       config:
         # The name the clients are told to come back to.
         FERROFIN_PUBLISHED_URL: https://video.twistedminds.ru
+        # The account the first start of a new volume makes, with the
+        # password of the Secret below. An account that exists is not
+        # made again and keeps its password.
+        FERROFIN_ADMIN_USER: delirium
       envFrom:
         # The password of the administrator, for the first start alone.
         - secretRef:
