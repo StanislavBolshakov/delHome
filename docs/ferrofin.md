@@ -2,7 +2,7 @@
 
 The media server, in the namespace `ferrofin`: the API of Jellyfin written
 anew in Rust, which the clients of Jellyfin take as it is. The libraries of
-films, series and music, with the database in SQLite and the accounts of
+films and series, with the database in SQLite and the accounts of
 its own: no portal, the sign-in is the one of Ferrofin. Published by HOMIE
 as `video.del.home` and `video.twistedminds.ru`; outside, nothing.
 
@@ -57,15 +57,18 @@ megabytes of them from Google.
 | the segments of a transcoding | under the cache, on the same volume: a disk, not the memory of the node; gone when the session stops |
 | the library | the volume `media`, 1 Ti on the disk of video: the volume the media server before it had, which the claim takes by its name |
 
-The library is mounted read-only in Ferrofin. The files are brought in
-by hand over SSH, under the directory of the claim on the node:
+The library is mounted read-only in Ferrofin, which brings nothing in
+itself: Scryer hard-links into it what it imports and names the library as
+`/media/movies` and `/media/series`; a file by hand goes over SSH, under the
+directory of the claim on the node:
 
 ```sh
 kubectl -n ferrofin get pv pvc-c6af31ec-61d3-4ff6-9d3b-356bd3097fae -o jsonpath='{.spec.local.path}{"\n"}'
 ```
 
-and under it `movies/`, `shows/` and `music/`. Ferrofin finds a new file
-at its next scan, or right away from its dashboard.
+and under it the tree that Transmission describes. Ferrofin finds a new
+file when Scryer tells it the path, at its next scan, or right away from
+its dashboard.
 
 ## The accounts
 
@@ -82,8 +85,8 @@ of the server as the clients show it, `delHome` (with none set, they
 show the name of the pod), Quick Sync Video for the decoding and the
 encoding, the codecs of the hardware decoding the GPU of the node has
 (H.264, HEVC, VC-1, MPEG-2, VP9 and AV1; AV1 it cannot encode), the
-throttling of a transcoding, the encoding in HEVC off, the three
-libraries. If the volume is ever new, they are set again there.
+throttling of a transcoding, the encoding in HEVC off, the two libraries.
+If the volume is ever new, they are set again there.
 
 ## The first start
 
