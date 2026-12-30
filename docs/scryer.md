@@ -104,7 +104,9 @@ after each of them Scryer tells Ferrofin the path to refresh.
 None: the public trackers are not reached from the network of the site. A
 source that is reached is added under Integrations → Indexers, as a
 definition of Cardigann with the account of a private tracker, or as a
-Torznab feed.
+Torznab feed. A source reached through a proxy alone goes through one of
+the proxies Scryer has built in, HTTP and SOCKS5 among them, attached to
+the indexer it serves.
 
 Without an indexer a release found elsewhere is submitted to the API of
 Scryer (Settings → Security & Access makes a key), as `submitExternalRelease`:
@@ -114,7 +116,13 @@ protocol and the title, judged by the rules of the automatic acquisition.
 ## What the instance is set to
 
 The facet Anime is off, and discovery is not personalized (Settings →
-General). The libraries are Movies, `/data/movies`, and Series,
+General). The metadata is in Russian: the language of the instance is
+`rus`, and choosing a language fetches the metadata of every title anew.
+A release must carry a Russian audio track for both facets, Movies and
+Series, at the search and again at the import: `rus` is the one required
+audio language. No language is preferred or optional for a facet; the
+library Movies asks for `rus` as preferred and optional as well. The
+libraries are Movies, `/data/movies`, and Series,
 `/data/series`, both importing by hard link, copying when the link cannot be
 made. Traefik is trusted for the address it forwards
 (`SCRYER_RATE_LIMIT_TRUSTED_PROXY_IPS`): the range of the pods.
