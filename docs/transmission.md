@@ -54,7 +54,7 @@ every start: the password, from the Secret, and the mask of the files.
 ## The peers
 
 The port of the peers is not published: the node is behind the router, and
-the client reaches the trackers and the peers from inside. A torrent that
-is not reachable from outside downloads all the same. To let the peers come
-in, the router would send the port to the node: a change of the network,
-apart.
+the client reaches the trackers and the peers from inside. It does not ask
+the router to send the port to it by UPnP or NAT-PMP either: that would be
+a change of the network, apart. A torrent that is not reachable from
+outside downloads all the same.

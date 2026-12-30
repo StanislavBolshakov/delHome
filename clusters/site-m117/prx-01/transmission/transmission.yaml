@@ -125,6 +125,7 @@ data:
         "peer-port": 51413,
         "peer-port-random-on-start": false,
         "pex-enabled": true,
+        "port-forwarding-enabled": false,
         "preallocation": 1,
         "queue-stalled-enabled": true,
         "queue-stalled-minutes": 30,
@@ -158,8 +159,9 @@ data:
 # The client itself. The image starts as the user of the pod, with the
 # system of files read only: its supervisor writes under /run alone. The
 # port of the peers is not published: the node is behind the router, and
-# the client reaches the trackers and the peers from inside. A torrent
-# that is not connectable from outside downloads all the same.
+# the client reaches the trackers and the peers from inside, without asking
+# the router to open the port for it. A torrent that is not connectable from
+# outside downloads all the same.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
