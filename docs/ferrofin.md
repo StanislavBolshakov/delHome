@@ -15,6 +15,40 @@ the client of Jellyfin 12.4, and it identifies itself with the header
 `Authorization`; a client that still sends `X-Emby-Authorization` is
 refused at the sign-in.
 
+## The theme
+
+The web client wears ElegantFin
+(https://github.com/lscambo13/ElegantFin, GPL-2.0), a theme of CSS alone.
+Its files are in `ferrofin/elegantfin/` of the repository: the theme as
+it came from its release, the Inter it wants (under `fonts/`, SIL OFL
+1.1), and `theme.css`, the entry of the site. That file imports the
+theme and adds two things: the icons of Jellyfin itself, in place of the
+ones the theme takes from Google, which on webOS are broken; and the
+Inter from the files beside, in place of the one of Google. Flux makes a
+ConfigMap of them and the pod takes it under the directory of the web
+client: Ferrofin serves them at `/web/elegantfin`. Nothing is asked from
+the outside, but for the sheet of styles of Google Fonts that the theme
+imports in its first line: its faces lose to the ones of the site, and
+it fails unnoticed when there is no way out.
+
+The server keeps one line in its dashboard, Dashboard → Branding →
+Custom CSS code, and gives it to every client:
+
+```css
+@import url("/web/elegantfin/theme.css");
+```
+
+It is set once, like the other settings kept on the volume. A client may
+turn the CSS of the server off in its own settings, Display → Disable
+server-provided custom CSS code.
+
+An update of the theme is a new file of its release beside the old one
+and the line of the import in `theme.css`: the volume follows, and the
+pod is not made anew. To change the look further, add to `theme.css`
+what the theme documents, its variables in `:root`. The icons of the
+theme itself are `--iconPack: "Material Symbols Rounded"`, five
+megabytes of them from Google.
+
 ## Where the data is
 
 | What | Where |

@@ -138,11 +138,21 @@ spec:
         persistentVolumeClaim:
           claimName: media
           readOnly: true
+      # The theme of the web client, from the ConfigMap of this component
+      # (kustomization.yaml), under the directory the web client is served
+      # from: it is at /web/elegantfin, and the custom CSS of the server,
+      # set once in its dashboard, imports theme.css from there.
+      - name: elegantfin
+        configMap:
+          name: ferrofin-elegantfin
       - name: tmp
         emptyDir: {}
     volumeMounts:
       - name: media
         mountPath: /media
+        readOnly: true
+      - name: elegantfin
+        mountPath: /usr/share/ferrofin/web/elegantfin
         readOnly: true
       - name: tmp
         mountPath: /tmp

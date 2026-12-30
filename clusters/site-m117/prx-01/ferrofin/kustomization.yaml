@@ -14,3 +14,26 @@ secretGenerator:
       - ferrofin.sops.env
     options:
       disableNameSuffixHash: true
+# The theme of the web client, ElegantFin, as it came from its release,
+# with the Inter beside it and the entry of the site, elegantfin/theme.css:
+# it imports the theme and adds what follows it. The pod takes the files
+# under the directory the web client is served from, and Ferrofin serves
+# them: no other server. The name stays, so that a change of the files is
+# a change of the volume and of nothing else: no new pod, and the custom
+# CSS of the server, one line that imports theme.css, holds for good.
+configMapGenerator:
+  - name: ferrofin-elegantfin
+    namespace: ferrofin
+    options:
+      disableNameSuffixHash: true
+    files:
+      - elegantfin/theme.css
+      - elegantfin/ElegantFin-theme-v26.09.05-min.css
+      - inter-cyrillic-ext.woff2=elegantfin/fonts/inter-cyrillic-ext.woff2
+      - inter-cyrillic-ext-italic.woff2=elegantfin/fonts/inter-cyrillic-ext-italic.woff2
+      - inter-cyrillic.woff2=elegantfin/fonts/inter-cyrillic.woff2
+      - inter-cyrillic-italic.woff2=elegantfin/fonts/inter-cyrillic-italic.woff2
+      - inter-latin-ext.woff2=elegantfin/fonts/inter-latin-ext.woff2
+      - inter-latin-ext-italic.woff2=elegantfin/fonts/inter-latin-ext-italic.woff2
+      - inter-latin.woff2=elegantfin/fonts/inter-latin.woff2
+      - inter-latin-italic.woff2=elegantfin/fonts/inter-latin-italic.woff2
