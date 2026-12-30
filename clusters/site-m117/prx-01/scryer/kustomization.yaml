@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - scryer.yaml
+  - database.yaml
+# The password of the first administrator and the password of the role on
+# PostgreSQL come from files of lines that Flux decrypts; the hash in the
+# name of each Secret restarts the pod whenever a value changes. The
+# password of the role on PostgreSQL is a Secret that keeps its name, in
+# the namespace of the instance, with the label that makes the operator
+# apply a change of it; the operator wants the name of the role in it as
+# well, under `username`. The password in it is the one Scryer reads,
+# copied by the replacement below.
+secretGenerator:
+  - name: scryer
+    namespace: scryer
+    envs:
+      - scryer.sops.env
+  - name: scryer-db
+    namespace: scryer
+    envs:
+      - scryer-db.sops.env
+  - name: scryer-db
+    namespace: postgres
+    type: kubernetes.io/basic-auth
+    options:
+      disableNameSuffixHash: true
+      # Tells the operator of PostgreSQL to set the password of the role
+      # whenever this Secret changes.
+      labels:
+        cnpg.io/reload: "true"
+    literals:
+      - username=scryer
+replacements:
+  - source:
+      kind: Secret
+      name: scryer-db
+      namespace: scryer
+      fieldPath: data.password
+    targets:
+      - select:
+          kind: Secret
+          name: scryer-db
+          namespace: postgres
+        fieldPaths:
+          - data.password
+        options:
+          create: true

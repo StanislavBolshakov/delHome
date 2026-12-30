@@ -101,6 +101,8 @@ jobs:
             clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
           validate transmission clusters/site-m117/prx-01/transmission \
             clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
+          validate scryer clusters/site-m117/prx-01/scryer \
+            clusters/site-m117/prx-01/sync.yaml -skip Secret,Exposure
           validate metallb clusters/site-m117/prx-01/metallb \
             clusters/site-m117/prx-01/sync.yaml
           validate traefik clusters/site-m117/prx-01/traefik \

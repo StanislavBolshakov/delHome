@@ -1,0 +1,232 @@
+# Scryer: the manager of the media, the one that searches, sends to the
+# client of downloads and imports what came into the libraries, with the
+# interface of its own. Its state is the database `scryer` on the instance
+# of PostgreSQL; by files, under /config, the key that encrypts the secrets
+# of the database and the plugins.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scryer
+  annotations:
+    # Deleting the namespace deletes the volumes in it, whatever their
+    # own annotation says.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+# The tree of the media on the disk of video, the tree that Transmission
+# downloads into and that Ferrofin reads: declared here once more over the
+# directory of the volume `media` of Ferrofin, as it is for Transmission.
+# Without the disk the pod does not start, and nothing is written on the
+# root disk, the NVMe or the HDD. local-path-provisioner enforces no quota
+# and cannot resize the volume: the size names the room of the disk, not a
+# limit.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: scryer-data
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: video
+  volumeMode: Filesystem
+  local:
+    path: /data/video/pv/pvc-c6af31ec-61d3-4ff6-9d3b-356bd3097fae_jellyfin_media
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - k3s-01
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: data
+    namespace: scryer
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: scryer
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: video
+  volumeName: scryer-data
+  resources:
+    requests:
+      storage: 1Ti
+---
+# What Scryer keeps by files: the key that encrypts the secrets of its
+# database, the plugins and what else it keeps. Small, on the fast disk.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config
+  namespace: scryer
+  annotations:
+    # Outlives its manifest.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nvme
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Scryer itself. The administrator is provisioned from the environment at
+# the first start, with a password to be replaced at the first sign-in,
+# and the instance is never open. The database is reached by its name
+# inside the cluster, over TLS checked against the CA of the instance and
+# against that name. Traefik is trusted for the address of the client it
+# forwards: the pods of the node are the range it is given.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scryer
+  namespace: scryer
+spec:
+  strategy:
+    # One volume of the configuration: the next pod starts when this one
+    # is gone.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: scryer
+  template:
+    metadata:
+      labels:
+        app: scryer
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: scryer
+          image: ghcr.io/scryer-media/scryer:0.24.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SCRYER_BIND
+              value: 0.0.0.0:8080
+            - name: SCRYER_AUTH_ENABLED
+              value: "true"
+            - name: SCRYER_PUBLIC_URL
+              value: https://arr.del.home
+            - name: SCRYER_RATE_LIMIT_TRUSTED_PROXY_IPS
+              value: 10.42.0.0/24
+            - name: SCRYER_DB_URL
+              value: postgres://pg-01-rw.postgres.svc.cluster.local:5432/scryer?sslmode=verify-full&sslrootcert=/etc/pg-ca/ca.crt
+            - name: SCRYER_DB_USER
+              value: scryer
+            - name: SCRYER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: scryer-db
+                  key: password
+            - name: SCRYER_POSTGRES_MAX_CONNECTIONS
+              value: "4"
+          # The password of the first administrator, as the variable of its
+          # setting: from the Secret of the generator.
+          envFrom:
+            - secretRef:
+                name: scryer
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+          # The first start makes the schema of the database and, after a
+          # change of version, migrates it: the checks of life begin once
+          # the service answers.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            # A search over many indexers and an import take more; the
+            # limit is where the node is protected, not a target.
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+            - name: pg-ca
+              mountPath: /etc/pg-ca
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: config
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+        - name: pg-ca
+          configMap:
+            name: scryer-pg-ca
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scryer
+  namespace: scryer
+spec:
+  selector:
+    app: scryer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# The publication of Scryer: HOMIE turns it into a route on the internal
+# entry point of Traefik and into records of DNS, under the name of the
+# zone of the site alone. Outside, nothing. The sign-in is its own.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: scryer
+  namespace: scryer
+spec:
+  serviceRef:
+    name: scryer
+    port: 8080
+  internal:
+    enabled: true
+    hostnames:
+      - arr.del.home
+  external:
+    enabled: false
+    hostnames: []
