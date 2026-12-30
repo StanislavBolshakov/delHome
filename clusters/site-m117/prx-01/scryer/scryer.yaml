@@ -164,7 +164,8 @@ spec:
           resources:
             requests:
               cpu: 25m
-              memory: 64Mi
+            # With its plugins loaded the service holds about 170 Mi at rest.
+              memory: 128Mi
             # A search over many indexers and an import take more; the
             # limit is where the node is protected, not a target.
             limits:
