@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - transmission.yaml
+# The password of the interface and of the calls of Scryer comes from a
+# file of lines that Flux decrypts; the hash in the name of the Secret
+# restarts the pod whenever the value changes.
+secretGenerator:
+  - name: transmission
+    namespace: transmission
+    envs:
+      - transmission.sops.env
