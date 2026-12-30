@@ -40,12 +40,19 @@ kubectl -n scryer rollout restart deploy/scryer
 
 ## The accounts
 
-`admin`, made at the first start from `SCRYER_ADMIN_PASSWORD` of the Secret
-`scryer`, which the first sign-in makes the password of. The password is in
-`~/.secrets/scryer/admin_password` on the workstation; the one of the Secret
-is the point of departure for a database made anew, and an ordinary restart
-does not touch the password. The password of the role is in the Secret
-`scryer-db`, of both namespaces, and in `~/.secrets/scryer/db_password`.
+`delirium` is the administrator and the one account. It is made at the
+first start from `SCRYER_ADMIN_USERNAME` and `SCRYER_ADMIN_PASSWORD`, with
+the password of the Secret `scryer`, which the first sign-in makes the user
+replace. The password in use is in `~/.secrets/scryer/delirium_password`
+on the workstation; the one of the Secret is the point of departure for a
+database made anew, and an ordinary restart does not touch the password. A
+password lost is replaced by a start with `SCRYER_ADMIN_PASSWORD_RESET`
+set, the variable removed after it: the password of the Secret is
+temporary again, and the sign-in makes the user replace it once more. The built-in account `admin` is turned off
+by `SCRYER_DISABLE_DEFAULT_ADMIN`, which the service accepts because
+another administrator with a password exists, and it signs in no more. The
+password of the role is in the Secret `scryer-db`, of both namespaces, and
+in `~/.secrets/scryer/db_password`.
 
 ## The plugins
 

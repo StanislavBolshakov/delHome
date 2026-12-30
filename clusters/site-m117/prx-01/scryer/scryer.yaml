@@ -82,11 +82,12 @@ spec:
     requests:
       storage: 2Gi
 ---
-# Scryer itself. The administrator is provisioned from the environment at
-# the first start, with a password to be replaced at the first sign-in,
-# and the instance is never open. The database is reached by its name
-# inside the cluster, over TLS checked against the CA of the instance and
-# against that name. Traefik is trusted for the address of the client it
+# Scryer itself. The administrator is `delirium`, provisioned from the
+# environment at the first start, with a temporary password to be replaced
+# at the first sign-in; the built-in account `admin` stays off, and the
+# instance is never open. The database is reached by its name inside the
+# cluster, over TLS checked against the CA of the instance and against
+# that name. Traefik is trusted for the address of the client it
 # forwards: the pods of the node are the range it is given.
 apiVersion: apps/v1
 kind: Deployment
@@ -124,6 +125,14 @@ spec:
               value: 0.0.0.0:8080
             - name: SCRYER_AUTH_ENABLED
               value: "true"
+            # The administrator of the instance: the name is the one the
+            # first start provisions, with the temporary password of the
+            # Secret. The built-in `admin` stays off, which the service
+            # accepts while another administrator with a password exists.
+            - name: SCRYER_ADMIN_USERNAME
+              value: delirium
+            - name: SCRYER_DISABLE_DEFAULT_ADMIN
+              value: "true"
             - name: SCRYER_PUBLIC_URL
               value: https://arr.del.home
             - name: SCRYER_RATE_LIMIT_TRUSTED_PROXY_IPS
@@ -139,8 +148,8 @@ spec:
                   key: password
             - name: SCRYER_POSTGRES_MAX_CONNECTIONS
               value: "4"
-          # The password of the first administrator, as the variable of its
-          # setting: from the Secret of the generator.
+          # The temporary password of the administrator, as the variable of
+          # its setting: from the Secret of the generator.
           envFrom:
             - secretRef:
                 name: scryer
