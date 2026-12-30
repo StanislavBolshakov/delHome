@@ -1,5 +1,6 @@
 # The client of torrents of the site: the downloads that Scryer sends and
-# the ones added by hand. Its own interface, a password of its own.
+# the ones added by hand. Its own interface, without a password: a policy
+# of the network lets the route and Scryer alone reach it.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -88,8 +89,7 @@ spec:
 # copies this file into the volume of the configuration, once, and from
 # then on the file on the volume is the one that counts, as the other
 # services keep their settings on theirs. What the environment sets is
-# written onto it at every start: the password of the interface, from the
-# Secret, and the mask of the files.
+# written onto it at every start: the mask of the files.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -132,7 +132,7 @@ data:
         "ratio-limit": 2,
         "ratio-limit-enabled": false,
         "rename-partial-files": true,
-        "rpc-authentication-required": true,
+        "rpc-authentication-required": false,
         "rpc-bind-address": "0.0.0.0",
         "rpc-enabled": true,
         "rpc-host-whitelist-enabled": false,
@@ -157,11 +157,13 @@ data:
     }
 ---
 # The client itself. The image starts as the user of the pod, with the
-# system of files read only: its supervisor writes under /run alone. The
-# port of the peers is not published: the node is behind the router, and
-# the client reaches the trackers and the peers from inside, without asking
-# the router to open the port for it. A torrent that is not connectable from
-# outside downloads all the same.
+# system of files read only: its supervisor writes under /run alone. Of
+# the tree of the media it sees the downloads and the torrents by hand
+# alone: the libraries are not its to write. The port of the peers is not
+# published: the node is behind the router, and the client reaches the
+# trackers and the peers from inside, without asking the router to open the
+# port for it. A torrent that is not connectable from outside downloads all
+# the same.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -229,16 +231,8 @@ spec:
               value: "true"
             - name: LSIO_READ_ONLY_FS
               value: "true"
-            # The one account, of the interface and of the calls of Scryer;
-            # the password is the environment, from the Secret of the
-            # generator.
-            - name: USER
-              value: delirium
             - name: UMASK
               value: "022"
-          envFrom:
-            - secretRef:
-                name: transmission
           readinessProbe:
             tcpSocket:
               port: http
@@ -261,7 +255,11 @@ spec:
                 - ALL
           volumeMounts:
             - name: data
-              mountPath: /data
+              mountPath: /data/downloads
+              subPath: downloads
+            - name: data
+              mountPath: /data/torrents
+              subPath: torrents
             - name: config
               mountPath: /config
             - name: settings
@@ -302,8 +300,10 @@ spec:
 ---
 # The publication of the interface: HOMIE turns it into a route on the
 # internal entry point of Traefik and into records of DNS, under the name
-# of the zone of the site alone. Outside, nothing. The password of the
-# interface is its own.
+# of the zone of the site alone. Outside, nothing. The route carries no
+# password: the network of the site is the boundary, and the policy below
+# keeps every pod of the cluster out but Traefik, which is that route, and
+# Scryer, which signs nothing either.
 apiVersion: homie.twistedminds.ru/v1alpha1
 kind: Exposure
 metadata:
@@ -320,3 +320,34 @@ spec:
   external:
     enabled: false
     hostnames: []
+---
+# Who reaches the interface, and through it the calls of the RPC, which
+# carry no password: Traefik, the route of the network of the site, and the
+# pod of Scryer. Every other pod of the cluster is kept out. The peers of
+# the torrents are not concerned: the client goes out to them, and nothing
+# comes in on the port of the peers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: transmission
+  namespace: transmission
+spec:
+  podSelector:
+    matchLabels:
+      app: transmission
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: scryer
+          podSelector:
+            matchLabels:
+              app: scryer
+      ports:
+        - protocol: TCP
+          port: 9091

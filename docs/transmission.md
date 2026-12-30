@@ -1,9 +1,10 @@
 # Transmission
 
 The client of torrents, in the namespace `transmission`: the downloads that
-Scryer sends it and the ones added by hand. Its own interface, with a
-password of its own, published by HOMIE as `torrent.del.home`; outside,
-nothing.
+Scryer sends it and the ones added by hand. Its own interface, without a
+password, published by HOMIE as `torrent.del.home`; outside, nothing, and
+inside the cluster a policy of the network lets Traefik and Scryer alone
+reach it.
 
 ## The tree of the media
 
@@ -23,10 +24,12 @@ tree is `/data`; in Ferrofin, whose `/data` is its configuration, it is
 | `/data/movies`, `/data/series` | the libraries, where Scryer hard-links what it imports |
 
 Scryer works in `/data/downloads/complete` alone and does not see a torrent
-by hand. The directory of one torrent is changed in the interface, in the
-options of the torrent. The disk of video carries the directory only while
-it is mounted: without the disk the pod does not start, and nothing is
-written on the root disk, the NVMe or the HDD.
+by hand. The client sees `torrents/` and `downloads/` alone: the libraries
+are not mounted in it. The directory of one torrent is changed in the
+interface, in the options of the torrent, under these two. The disk of
+video carries the directory only while it is mounted: without the disk the
+pod does not start, and nothing is written on the root disk, the NVMe or
+the HDD.
 
 ## Where the data is
 
@@ -38,18 +41,23 @@ written on the root disk, the NVMe or the HDD.
 A download and its seed survive a restart of the pod: the state is the files
 of `/config`.
 
-## The account
+## Who reaches it
 
-`delirium`, of the interface and of the calls of Scryer. The password is in
-`~/.secrets/transmission/password` on the workstation and in the Secret
-`transmission`, encrypted in the repository.
+The interface asks for no password: the boundary is the network of the
+site, and every device of it can use the interface. In the cluster the
+policy of the network `transmission` admits the port of the interface to
+Traefik alone, which is the route, and to the pod of Scryer; any other pod
+is refused. Scryer calls the client without an account as well. The port of
+the peers is not part of it: nothing comes in there.
 
 ## The settings
 
 The file of the ConfigMap `transmission-settings` is what the first start
 copies onto the volume; from then on the settings are the file on the
-volume, changed in the interface. Two of them come from the environment at
-every start: the password, from the Secret, and the mask of the files.
+volume, changed in the interface. The mask of the files comes from the
+environment at every start. The password of the interface depends on the
+environment too: the image asks for one while the account and the password
+are in it, and does not without them.
 
 ## The peers
 

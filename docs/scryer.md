@@ -13,10 +13,11 @@ accounts of its own, published by HOMIE as `arr.del.home`; outside, nothing.
 | `encryption.key`, the code of the plugins, the cache of images | the volume `config`, 2 Gi on the NVMe |
 | the libraries and the downloads it reads | the tree of the media as `/data`, on the disk of video |
 
-`encryption.key` encrypts the secrets Scryer keeps in its database: the
-password of Transmission and the key of Ferrofin. The file and the database
-belong together: one without the other loses the secrets, which are then
-entered again. The key is made at the first start.
+`encryption.key` encrypts the secrets Scryer keeps in its database: the key
+of Ferrofin and the password of an account of an indexer, once there is
+one. The file and the database belong together: one without the other loses
+the secrets, which are then entered again. The key is made at the first
+start.
 
 ## The database
 
@@ -58,8 +59,8 @@ compiled into the cache under `/config`.
 ## The client of downloads
 
 Integrations → Download Clients: Transmission at
-`transmission.transmission.svc.cluster.local:9091`, with the account
-`delirium`, no category and the directory `/data/downloads/complete`. The
+`transmission.transmission.svc.cluster.local:9091`, without an account,
+no category and the directory `/data/downloads/complete`. The
 plugin puts one label on every torrent Scryer adds, the facet of the
 download (`movie` or `series`), and forces the directory; a category of the
 client next to the directory it refuses, as the two describe different sets

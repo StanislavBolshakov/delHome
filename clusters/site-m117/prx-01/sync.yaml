@@ -1,5 +1,5 @@
 # One Kustomization of Flux per component, each building one directory of
-# this cluster. Nine of them hold files under SOPS, which Flux decrypts with
+# this cluster. Eight of them hold files under SOPS, which Flux decrypts with
 # the age identity in the Secret `sops-age` of the namespace of Flux: made by
 # hand once per cluster and listed by no Kustomization, so nothing prunes it.
 # Orphan: the resources of a component survive the deletion of its
@@ -288,14 +288,10 @@ metadata:
 spec:
   # The tree of the media is a volume of the class video, declared here over
   # the directory of the volume of Ferrofin; the Exposure is a route that
-  # HOMIE writes.
+  # HOMIE writes. The interface has no password and no file under SOPS.
   dependsOn:
     - name: storage
     - name: homie
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   interval: 10m0s
   path: ./clusters/site-m117/prx-01/transmission
   # The namespace is annotated against pruning, with the two volumes in it.
