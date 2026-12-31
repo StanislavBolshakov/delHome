@@ -14,8 +14,7 @@ accounts of its own, published by HOMIE as `arr.del.home`; outside, nothing.
 | the libraries and the downloads it reads | the tree of the media as `/data`, on the disk of video |
 
 `encryption.key` encrypts the secrets Scryer keeps in its database: the key
-of Ferrofin and the password of an account of an indexer, once there is
-one. The file and the database belong together: one without the other loses
+of Ferrofin and the cookie of the account of NNM-Club. The file and the database belong together: one without the other loses
 the secrets, which are then entered again. The key is made at the first
 start.
 
@@ -101,12 +100,26 @@ after each of them Scryer tells Ferrofin the path to refresh.
 
 ## Indexers
 
-None: the public trackers are not reached from the network of the site. A
-source that is reached is added under Integrations → Indexers, as a
-definition of Cardigann with the account of a private tracker, or as a
-Torznab feed. A source reached through a proxy alone goes through one of
-the proxies Scryer has built in, HTTP and SOCKS5 among them, attached to
-the indexer it serves.
+One, NNM-Club, under Integrations → Indexers as a definition of Cardigann.
+The tracker is not reached from the network of the site directly: the
+indexer carries the transport proxy `site`, an HTTP proxy of the network,
+and through it goes the search and the file of a torrent alone, kilobytes
+both; the traffic of the torrents is direct, their announce is reached
+without the proxy. The definition is `Custom`: the definition of the
+catalog of Cardigann with two lines changed. `followredirect: true`, since
+the tracker gives the file of a torrent through a redirect onto another
+host, which the engine follows only when the definition says so. `sds:
+-1`, every torrent, where the catalog asks for the platinum ones alone.
+The account is the setting `cookie`: the tracker asks a captcha at the
+sign-in by the form, so the session of a browser is carried over instead,
+and it ends when the tracker ends it. The search is asked by seeders
+(`sort` = 10). The engine reads `definition_yaml` only under `Custom`: a
+definition of the list wins over the paste.
+
+A release whose grab fails goes onto the blocklist of its title and is not
+considered again, whatever changed since. Once the cause is gone the
+entries are cleared by hand, `titleReleaseBlocklist` to list them and
+`clearTitleReleaseBlocklistEntry` to clear one.
 
 Without an indexer a release found elsewhere is submitted to the API of
 Scryer (Settings → Security & Access makes a key), as `submitExternalRelease`:
@@ -118,10 +131,10 @@ protocol and the title, judged by the rules of the automatic acquisition.
 The facet Anime is off, and discovery is not personalized (Settings →
 General). The metadata is in Russian: the language of the instance is
 `rus`, and choosing a language fetches the metadata of every title anew.
-A release must carry a Russian audio track for both facets, Movies and
-Series, at the search and again at the import: `rus` is the one required
-audio language. No language is preferred or optional for a facet; the
-library Movies asks for `rus` as preferred and optional as well. The
+No audio language is required for a facet, Movies or Series: the topics of
+NNM-Club carry no marker of a language, and a required one blocked every
+release. No language is preferred or optional for a facet; the library
+Movies asks for `rus` as preferred and optional as well. The
 libraries are Movies, `/data/movies`, and Series,
 `/data/series`, both importing by hard link, copying when the link cannot be
 made. Traefik is trusted for the address it forwards
