@@ -110,11 +110,11 @@ catalog of Cardigann with three changes. `followredirect: true`, since
 the tracker gives the file of a torrent through a redirect onto another
 host, which the engine follows only when the definition says so. `sds:
 -1`, every torrent, where the catalog asks for the platinum ones alone.
-The four forums of the films for children, of the foreign and the own
-cinema, are under `Movies` as well as under `TV`, where the catalog has
-them alone: a film is asked for under `Movies`, and the tracker answers
-nothing from a forum that is not asked for. The Chronicles of Narnia is
-there.
+The fifteen forums of the films for children and of the animated films,
+of the foreign and the own cinema, are under `Movies` as well as under
+`TV`, where the catalog has them alone: a film is asked for under
+`Movies`, and the tracker answers nothing from a forum that is not asked
+for. The Chronicles of Narnia and How to Train Your Dragon 2 are there.
 The account is the setting `cookie`: the tracker asks a captcha at the
 sign-in by the form, so the session of a browser is carried over instead,
 and it ends when the tracker ends it. The search is asked by seeders
