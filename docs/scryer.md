@@ -106,10 +106,15 @@ indexer carries the transport proxy `site`, an HTTP proxy of the network,
 and through it goes the search and the file of a torrent alone, kilobytes
 both; the traffic of the torrents is direct, their announce is reached
 without the proxy. The definition is `Custom`: the definition of the
-catalog of Cardigann with two lines changed. `followredirect: true`, since
+catalog of Cardigann with three changes. `followredirect: true`, since
 the tracker gives the file of a torrent through a redirect onto another
 host, which the engine follows only when the definition says so. `sds:
 -1`, every torrent, where the catalog asks for the platinum ones alone.
+The four forums of the films for children, of the foreign and the own
+cinema, are under `Movies` as well as under `TV`, where the catalog has
+them alone: a film is asked for under `Movies`, and the tracker answers
+nothing from a forum that is not asked for. The Chronicles of Narnia is
+there.
 The account is the setting `cookie`: the tracker asks a captcha at the
 sign-in by the form, so the session of a browser is carried over instead,
 and it ends when the tracker ends it. The search is asked by seeders
@@ -137,5 +142,7 @@ release. No language is preferred or optional for a facet; the library
 Movies asks for `rus` as preferred and optional as well. The
 libraries are Movies, `/data/movies`, and Series,
 `/data/series`, both importing by hard link, copying when the link cannot be
-made. Traefik is trusted for the address it forwards
+made. A new series monitors its future episodes alone, the default of the
+library Series: a series whose episodes are all out downloads nothing until
+its monitor type says otherwise. Traefik is trusted for the address it forwards
 (`SCRYER_RATE_LIMIT_TRUSTED_PROXY_IPS`): the range of the pods.
