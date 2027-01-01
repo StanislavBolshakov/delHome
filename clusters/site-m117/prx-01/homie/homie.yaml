@@ -34,9 +34,11 @@ rules:
   - apiGroups: ["traefik.io"]
     resources: ["ingressroutetcps"]
     verbs: ["get", "list", "watch", "create", "patch", "delete"]
+  # A Service that a spec names is read by a pass when it looks for it, and
+  # nothing more: none is listed or watched.
   - apiGroups: [""]
     resources: ["services"]
-    verbs: ["get", "list", "watch"]
+    verbs: ["get"]
   # The endpoints of the Service behind a TCP route: the active check reads
   # them, and writes nothing.
   - apiGroups: ["discovery.k8s.io"]
@@ -88,13 +90,16 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homie
-          image: ghcr.io/stanislavbolshakov/homie:0.1.6@sha256:0d91a9b10084646869fa42dc0d24abb8b8ce8784e150cd4c8936cb0eb917b4c9
+          image: ghcr.io/stanislavbolshakov/homie:0.2.0@sha256:8a81412f5deedc5ce33f0efabd4ddbd62d92569697d89a692c0319ab834b1a3d
           args: ["--config", "/etc/homie/config.yaml"]
           # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
-          # their own.
+          # their own. The port of the web interface, when the configuration
+          # has it, is the one the Service `homie` names.
           ports:
             - name: http
               containerPort: 8080
+            - name: ui
+              containerPort: 8081
           env:
             # Which pod wrote an event.
             - name: CONTROLLER_POD_NAME
@@ -151,3 +156,40 @@ spec:
         - name: configuration
           configMap:
             name: homie
+---
+# The web interface of HOMIE, on the port of its section of the
+# configuration. The endpoints of the pod, /livez, /readyz and /metrics,
+# stay behind no Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: homie
+  namespace: homie-system
+spec:
+  selector:
+    app.kubernetes.io/name: homie
+  ports:
+    - name: ui
+      port: 8081
+      targetPort: ui
+---
+# The publication of the web interface: HOMIE turns it into a route on the
+# internal entry point of Traefik and into records of DNS, under the name of
+# the zone of the site alone. Outside, nothing. The interface keeps no user,
+# so whoever reaches the name inside reads the state of every Exposure.
+apiVersion: homie.twistedminds.ru/v1alpha1
+kind: Exposure
+metadata:
+  name: homie
+  namespace: homie-system
+spec:
+  serviceRef:
+    name: homie
+    port: 8081
+  internal:
+    enabled: true
+    hostnames:
+      - homie.del.home
+  external:
+    enabled: false
+    hostnames: []

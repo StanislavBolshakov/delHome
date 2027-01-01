@@ -110,4 +110,4 @@ jobs:
           validate gpu clusters/site-m117/prx-01/gpu \
             clusters/site-m117/prx-01/sync.yaml
           validate homie clusters/site-m117/prx-01/homie \
-            clusters/site-m117/prx-01/sync.yaml -skip Secret,CustomResourceDefinition
+            clusters/site-m117/prx-01/sync.yaml -skip Secret,CustomResourceDefinition,Exposure

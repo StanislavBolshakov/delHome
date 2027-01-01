@@ -53,3 +53,14 @@ mikrotik:
 readiness:
   resolver: 172.16.116.201:53
   caFiles: [/secrets/internal-ca/ca.crt]
+
+# The web interface: every Exposure as its status tells it, with its routes,
+# its conditions and its records, and the last events. It writes nothing. It
+# is on the port of the pod alone, plain HTTP, and keeps no user and no
+# session: whoever reaches the port reads everything. The Service `homie` and
+# the Exposure of the same name publish it inside, as homie.del.home. The
+# page of the configuration is not served.
+ui:
+  port: 8081
+  path: /
+  settings: false
