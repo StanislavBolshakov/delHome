@@ -30,15 +30,3 @@ metadata:
 provisioner: rancher.io/local-path
 volumeBindingMode: WaitForFirstConsumer
 reclaimPolicy: Retain
----
-# Media tier on the node's video disk: one disk, for what can be brought in
-# again.
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: video
-  annotations:
-    defaultVolumeType: "local"
-provisioner: rancher.io/local-path
-volumeBindingMode: WaitForFirstConsumer
-reclaimPolicy: Retain

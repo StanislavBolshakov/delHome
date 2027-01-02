@@ -9,7 +9,7 @@
   "automerge": false,
   "platformAutomerge": false,
   "kubernetes": {
-    "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|ferrofin|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik|transmission|scryer)\\/.*\\.ya?ml$/"]
+    "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"]
   },
   "packageRules": [
     {
@@ -34,11 +34,6 @@
       "description": "The chart of MetalLB is not on a registry of OCI artifacts: Renovate reads its index in the repository of the project.",
       "matchDepNames": ["metallb"],
       "registryUrls": ["https://metallb.github.io/metallb"]
-    },
-    {
-      "description": "The images of LinuxServer.io carry the version of the application and a revision of their own in the tag, version-4.1.5-r0: the revision is a build again, not a newer application.",
-      "matchDepNames": ["lscr.io/linuxserver/transmission"],
-      "versioning": "regex:^version-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<build>\\d+)$"
     },
     {
       "description": "The kubernetes manager also reads the API group and kind of a manifest as if they were an image. They are not.",
@@ -68,7 +63,7 @@
     {
       "description": "A version that the kubernetes manager does not read - a chart, an image under another name - under a comment that names its source",
       "customType": "regex",
-      "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|ferrofin|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik|transmission|scryer)\\/.*\\.ya?ml$/"],
+      "managerFilePatterns": ["/^clusters\\/site-m117\\/prx-01\\/(?:authelia|dns|forgejo|gpu|homie|immich|metallb|postgres|storage|traefik)\\/.*\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n(?:\\s+#.*\\n)*\\s+[\\w.-]+: [\\w.-]+(?:/[\\w.-]+)*:(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n",
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n(?:\\s+#.*\\n)*\\s+[\\w.-]+: (?<currentValue>[^\\s:]+)\\n"

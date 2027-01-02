@@ -48,14 +48,6 @@ regexes = [
   '''^255\.255\.255\.255$''',
 ]
 
-# The theme of the web client is kept as its release made it, and the
-# coordinates in the paths of its SVG, written without spaces, look like
-# addresses (".53.2.98.59"). The file is public already and is not of this
-# site to correct; theme.css beside it, of the site, is scanned like the rest.
-[[rules.allowlists]]
-description = "the theme of the web client, as it came from its release"
-paths = ['''ferrofin/elegantfin/ElegantFin-theme-.*\.css$''']
-
 # A public address is global unicast, 2000::/3, so its first group has four
 # hexadecimal digits and starts with 2 or 3. Times and "host:port" therefore
 # never match, and neither does an address of a private range. The expression

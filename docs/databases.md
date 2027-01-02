@@ -37,8 +37,8 @@ order of the list, with no cascade.
 
 The operator also creates `pg_stat_statements` in every database, for its
 own account of the statements. A service that refuses to make its schema in
-a database holding anything else, as Scryer does, needs the extension
-dropped from its database once, before its first start.
+a database holding anything else needs the extension dropped from its
+database once, before its first start.
 
 An extension the image does not carry can come as an image volume.
 `postgres/cluster.yaml` does it for VectorChord: `spec.postgresql.extensions`

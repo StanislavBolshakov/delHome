@@ -65,8 +65,8 @@ hand, and the kubeconfig goes to the workstation.
 ## Volumes
 
 A volume is a directory on a disk of the node:
-`/data/<tier>/pv/<volume-name>_<namespace>_<claim-name>`, with `<tier>` `nvme`,
-`hdd` or `video`. The three classes reclaim with `Retain`: deleting a claim
+`/data/<tier>/pv/<volume-name>_<namespace>_<claim-name>`, with `<tier>` `nvme`
+or `hdd`. The two classes reclaim with `Retain`: deleting a claim
 releases the volume object and leaves the directory as it is. Nothing in this
 repository copies that directory anywhere.
 
@@ -141,16 +141,6 @@ no superuser, so its own backups of the database are off. The cache of the
 server and the models of the machine learning are made again when lost.
 The administrator `admin` of Immich is local, and its password is in
 `~/.secrets/immich/admin_password` on the workstation and nowhere else.
-
-The library of Ferrofin is the volume `ferrofin/media` on the tier `video`,
-one disk: the volume the media server before it had, which the claim takes
-by its name. On a cluster that is new no such volume is there, and the
-claim is made without the name (`ferrofin/ferrofin.yaml`). Everything of
-Ferrofin that is learned by hand, the accounts, the libraries and the
-settings among it, is the volume `ferrofin/config`. The password of its
-administrator, `delirium`, is in the repository, encrypted, and seeds the
-first start of a new volume alone; it is in `~/.secrets/ferrofin/` on the
-workstation as well.
 
 ## etcd snapshots
 

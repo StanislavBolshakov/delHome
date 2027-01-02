@@ -39,7 +39,7 @@ clusters/<site>/<cluster>/               everything that belongs to one cluster:
                                          and one directory per component
 bootstrap/workstation/                                  pinned installer for the tools
 bootstrap/k3s/                                          configuration of a node
-docs/                                                   bootstrap, databases, disaster recovery, Ferrofin, Forgejo, HOMIE, Immich, Scryer, Transmission, decisions
+docs/                                                   bootstrap, databases, disaster recovery, Forgejo, HOMIE, Immich, decisions
 ```
 
 ## Workstation

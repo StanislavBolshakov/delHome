@@ -1,5 +1,5 @@
 # One Kustomization of Flux per component, each building one directory of
-# this cluster. Eight of them hold files under SOPS, which Flux decrypts with
+# this cluster. Six of them hold files under SOPS, which Flux decrypts with
 # the age identity in the Secret `sops-age` of the namespace of Flux: made by
 # hand once per cluster and listed by no Kustomization, so nothing prunes it.
 # Orphan: the resources of a component survive the deletion of its
@@ -248,91 +248,5 @@ spec:
     kind: GitRepository
     name: flux-system
   # The first start pulls two images and makes the schema of the database.
-  timeout: 10m0s
-  wait: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: ferrofin
-  namespace: flux-system
-spec:
-  # The library is a volume of the class video, and the service takes a
-  # slot of the GPU; the Exposure is a route that HOMIE writes.
-  dependsOn:
-    - name: gpu
-    - name: storage
-    - name: homie
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-  interval: 10m0s
-  path: ./clusters/site-m117/prx-01/ferrofin
-  # The namespace is annotated against pruning, with the two volumes in it.
-  prune: true
-  deletionPolicy: Orphan
-  retryInterval: 2m0s
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  # The first start pulls the chart and the image and makes the database.
-  timeout: 10m0s
-  wait: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: transmission
-  namespace: flux-system
-spec:
-  # The tree of the media is a volume of the class video, declared here over
-  # the directory of the volume of Ferrofin; the Exposure is a route that
-  # HOMIE writes. The interface has no password and no file under SOPS.
-  dependsOn:
-    - name: storage
-    - name: homie
-  interval: 10m0s
-  path: ./clusters/site-m117/prx-01/transmission
-  # The namespace is annotated against pruning, with the two volumes in it.
-  prune: true
-  deletionPolicy: Orphan
-  retryInterval: 2m0s
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  # The first start pulls the image.
-  timeout: 10m0s
-  wait: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: scryer
-  namespace: flux-system
-spec:
-  # The database and the role of Scryer are declared here as well, on the
-  # instance of PostgreSQL; the tree of the media is a volume of the class
-  # video, declared here over the directory of the volume of Ferrofin, as it
-  # is for Transmission; the Exposure is a route that HOMIE writes.
-  dependsOn:
-    - name: postgres
-    - name: storage
-    - name: homie
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-  interval: 10m0s
-  path: ./clusters/site-m117/prx-01/scryer
-  # Pruning removes a Secret of the generators whenever its hash changes; the
-  # namespace is annotated against it, with the two volumes in it.
-  prune: true
-  deletionPolicy: Orphan
-  retryInterval: 2m0s
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  # The first start pulls the image and makes the schema of the database.
   timeout: 10m0s
   wait: true

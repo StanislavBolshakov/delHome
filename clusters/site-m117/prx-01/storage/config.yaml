@@ -1,6 +1,6 @@
 # A volume is a directory under the path of the class of its claim, made by
 # the helper pod. `teardown` runs for a class that reclaims with Delete, the
-# class `local-path` alone: the other three retain. The helper image is the
+# class `local-path` alone: the other two retain. The helper image is the
 # one of the manifest of the release of the provisioner. The provisioner
 # reads the ConfigMap at its start alone.
 apiVersion: v1
@@ -38,16 +38,6 @@ data:
               "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
               "paths": [
                 "/data/hdd/pv"
-              ]
-            }
-          ]
-        },
-        "video": {
-          "nodePathMap": [
-            {
-              "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
-              "paths": [
-                "/data/video/pv"
               ]
             }
           ]
