@@ -90,7 +90,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homie
-          image: ghcr.io/stanislavbolshakov/homie:0.2.1@sha256:d9618b991baace6ccd6b4f8ae59f0e7eac09742ae5b5154c13404778abf0aa6f
+          image: ghcr.io/stanislavbolshakov/homie:0.2.2@sha256:73e3e2e79e3172a7ae158de7394d79fa37912caaa95a51c1f1d0286906a89087
           args: ["--config", "/etc/homie/config.yaml"]
           # The endpoints of the pod: /livez, /readyz, /metrics. No Service of
           # their own. The port of the web interface, when the configuration
