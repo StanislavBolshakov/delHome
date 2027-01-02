@@ -35,9 +35,16 @@ kubectl -n homie-system port-forward deploy/homie 8080:8080
 ## The web interface
 
 With the section `ui` of the configuration, the pod serves the interface of
-HOMIE on 8081: every `Exposure` as its status tells it, with its routes, its
-conditions and its records, and the last events. It writes nothing. The page
-of the configuration is served with `ui.settings` alone; it is off.
+HOMIE on 8081, and it writes nothing. Its page is Publications: the health
+of the whole, and the registry of what is published in four views — every
+`Exposure`, the names of the routes over HTTPS, the ports of the routes over
+TCP, the records of DNS — with the inspector of the line chosen beside it:
+the path of the publication link by link, every route as it is delivered
+and whether it is ready, the records, the conditions, the events and the
+spec. Two pages more: the events of the controller, and the configuration
+as rows of a key and a value, served with `ui.settings` alone; it is off.
+The place is kept in the hash of the address, so a line of the registry and
+a page are links.
 
 The interface keeps no user and no session: whoever reaches it reads the
 state of every `Exposure`. The Service `homie` and the Exposure of the same
