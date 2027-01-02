@@ -59,8 +59,9 @@ readiness:
 # is on the port of the pod alone, plain HTTP, and keeps no user and no
 # session: whoever reaches the port reads everything. The Service `homie` and
 # the Exposure of the same name publish it inside, as homie.del.home. The
-# page of the configuration is not served.
+# page of the configuration is served: the file as rows of a key and a
+# value, a secret as its file and the word set, never its value.
 ui:
   port: 8081
   path: /
-  settings: false
+  settings: true

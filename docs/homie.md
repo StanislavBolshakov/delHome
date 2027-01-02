@@ -42,7 +42,8 @@ TCP, the records of DNS — with the inspector of the line chosen beside it:
 the path of the publication link by link, every route as it is delivered
 and whether it is ready, the records, the conditions, the events and the
 spec. Two pages more: the events of the controller, and the configuration
-as rows of a key and a value, served with `ui.settings` alone; it is off.
+of the site as rows of a key and a value, where a secret is its file and
+the word set, never its value.
 The place is kept in the hash of the address, so a line of the registry and
 a page are links.
 
