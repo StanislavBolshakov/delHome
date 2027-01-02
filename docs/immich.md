@@ -29,7 +29,8 @@ Authelia. The registration by the portal is off: an account exists because
 the administrator made it, in the administration of Immich, with the
 address of the user at the portal, and the first sign-in by the portal
 attaches to it. The sign-in by a password stays possible for every
-account.
+account: `delirium`, an administrator by the portal, keeps its password in
+`~/.secrets/immich/delirium_password` on the workstation.
 
 ## Configuration
 
